@@ -1,5 +1,6 @@
 local chrome = require("lib.chrome")
 local hover = require("lib.hover")
+local panels = require("lib.panels")
 local mod_settings = require("lib.settings")
 local theme = require("lib.theme")
 local ui = require("lib.ui")
@@ -9,15 +10,27 @@ local review = require("thurbox-code-review.lib.review")
 local NAME = "review"
 local AGENT = "agent"
 local OPEN = "review.open"
+local TOGGLE_PANEL = "sessions.toggle_panel"
+local COLLAPSE_TOGGLE_MIN_WIDTH = 5
+local COLLAPSE_HINT_MIN_WIDTH = 40
 
 local function shortcut_for(action)
   local registry = thurbox and thurbox.registry
+  local first
   for _, binding in ipairs((registry and registry.keys) or {}) do
     if binding.action == action and binding.key then
-      return ui.short_chord(binding.key)
+      if string.match(binding.key, "^f%d+$") then
+        return ui.short_chord(binding.key)
+      end
+      first = first or binding.key
     end
   end
-  return nil
+  return first and ui.short_chord(first)
+end
+
+local function labelled(name, action)
+  local key = shortcut_for(action)
+  return key and (name .. " · " .. key) or name
 end
 
 local function chip_specs()
@@ -25,10 +38,9 @@ local function chip_specs()
     { label = "Agent", role = "action:terminal.agent" },
   }
   if mod_settings.feature("shell_pane", true) ~= false then
-    specs[#specs + 1] = { label = "Shell", role = "action:terminal.shell" }
+    specs[#specs + 1] = { label = labelled("Shell", "shell.open"), role = "action:terminal.shell" }
   end
-  local key = shortcut_for(OPEN)
-  specs[#specs + 1] = { label = key and ("Review · " .. key) or "Review", active = true }
+  specs[#specs + 1] = { label = labelled("Review", OPEN), active = true }
   return specs
 end
 
@@ -43,8 +55,25 @@ local function chip_style(spec)
   )
 end
 
+local function panel_toggle(width)
+  if width < COLLAPSE_TOGGLE_MIN_WIDTH then
+    return nil
+  end
+  local chevron = panels.shown("sessions") and "◀" or "▶"
+  local key = width >= COLLAPSE_HINT_MIN_WIDTH and shortcut_for(TOGGLE_PANEL) or nil
+  return key and (" " .. chevron .. " " .. key .. " ") or (" " .. chevron .. " ")
+end
+
 local function tab_strip(width, border, rule)
-  local runs, cursor, x = {}, 1, 2
+  local runs, cursor = {}, 1
+  local toggle = panel_toggle(width)
+  if toggle then
+    local role = "action:" .. TOGGLE_PANEL
+    local band = hover.role(role) and theme.role("selection_bg") or nil
+    runs[#runs + 1] = { text = toggle, style = { fg = theme.accent, bg = band }, role = role }
+    cursor = 1 + widgets.len(toggle)
+  end
+  local x = toggle and cursor + 1 or 1
   for index, spec in ipairs(chip_specs()) do
     local text = " " .. spec.label .. " "
     x = x + (index > 1 and 1 or 0)

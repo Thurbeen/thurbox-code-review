@@ -1050,6 +1050,21 @@ do
   end
   hasnt("a narrow pane drops the chips that do not fit", table.concat(narrow), "Review")
 
+  thurbox.registry.keys[#thurbox.registry.keys + 1] =
+    { action = "shell.open", key = "f8", mod = "agent" }
+  local function strip_of(tree)
+    local out = {}
+    for _, run in ipairs((tree.frame and tree.frame.overlay or {}).top_left or {}) do
+      out[#out + 1] = run.text
+    end
+    return table.concat(out)
+  end
+  local bundled = assert(loadfile(UI .. "/mods/20_agent.lua"))()
+  local theirs = strip_of(bundled.render(CTX))
+  local ours = strip_of(render())
+  has("the toggle is on the border too", ours, "◀ F9")
+  eq("Agent and Shell sit where the agent pane draws them", string.sub(ours, 1, #theirs), theirs)
+
   diff.forget("s1")
 end
 
