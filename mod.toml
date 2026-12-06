@@ -1,46 +1,5 @@
-# The code-review mod: thurbox's agent pane, with a Review tab beside Agent and
-# Shell.
-#
-# This mod is several files — the pane and the modules it requires — so it is
-# installed by CLONING it:
-#
-#     thurbox-cli mod install git+https://github.com/Thurbeen/thurbox-code-review
-#
-# The clone lands at `<interface dir>/thurbox-code-review/`, keeps its `.git` (so
-# `update` is a fetch and your edits are protected), and `pane.source` below names
-# the entry point inside it.
-#
-# The pane is a fork of the agent pane thurbox ships, and it REPLACES it: both are
-# named `agent` and both occupy the `center` slot. `install` does not remove the
-# bundled `mods/20_agent.lua` — deleting (or turning off) that file is the
-# README's install step 3, and `mod check` then loads one `agent`.
-#
-# The modules are NOT listed as `[[module]]`. That list is for the file-by-file
-# delivery path, which copies each file to a destination in the interface
-# directory; a cloned repository already has its own directory and the pane
-# reaches its modules inside it (`require("thurbox-code-review.lib.diff")`).
-#
-# Nothing is fetched or built at install time, and ONE capability is asked for:
-# `run`, and only for the two review targets the kernel does not compute — the
-# uncommitted working changes of a session that has a base branch, and a single
-# commit. Everything else comes from `thurbox.diffs`, which the kernel computes on
-# a worker. Because the review is a tab of the agent pane, the grant is made to
-# the agent pane's file.
-#
-# Untrusted, the review works: `run` is absent, the kernel's diff draws, and `t`
-# names the choices it cannot serve rather than hiding them. See the README.
 name = "code-review"
-description = "thurbox's agent pane with a Review tab: a session's diff, reviewable beside its terminal"
-version = "v0.3.0"
-
-# v3.24 is the floor: it is the first release that reads this `mod.toml` and
-# delivers the pane under `mods/`, and the pane is written in the `mod`
-# spellings v3.21 introduced (`scope = "mod"`, the registry's `mod` field). CI
-# tests v3.24.0. The agent pane is vendored from thurbox v2.35.2; its look needs
-# that release's `lib/chrome` names and `thick` border, which v3.24 still has.
-# The review needs `store.selected`-driven diffs with `base_branch` on the
-# session row, a file list built independently of the capped body, frame
-# overlays, and `run` with `thurbox.runs`.
-requires_thurbox = ">=3.24.0"
-
-pane = { source = "plugins/20_agent.lua", path = "mods/20_agent.lua" }
+description = "Review a session's diff beside its terminal: files, hunks, notes sent back to the agent"
+version = "v0.4.0"
+requires_thurbox = ">=3.38.0"
+pane = { source = "plugins/40_review.lua", path = "mods/40_review.lua" }

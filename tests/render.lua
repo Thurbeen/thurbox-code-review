@@ -1,6 +1,6 @@
 -- The pane's `render`, called directly, against a faked snapshot.
 --
--- Between `tests/modules.lua` (the pure modules) and `tests/render-proof.sh` (a
+-- Between `tests/modules.lua` (the pure modules) and `tests/e2e/review.sh` (a
 -- real thurbox in a real terminal) there was a gap: the tree the pane RETURNS.
 -- A screenshot shows what was painted but not why, and chasing "the footer is
 -- the wrong one" through captures is slow and inconclusive. This calls `render`
@@ -171,7 +171,7 @@ local SESSION = { id = "s1", name = "demo", base_branch = "main", branch = "demo
 
 --- Which pane the snapshot says holds focus. The pane reads it to decide
 --- whether its own key is an enter or a leave.
-local focused_pane = "agent"
+local focused_pane = "review"
 
 local function snapshot(diff)
   _G.thurbox = {
@@ -190,6 +190,7 @@ local function snapshot(diff)
     mods = {
       { name = "sessions", slot = "sessions", kind = "pane", state = "visible" },
       { name = "agent", slot = "center", kind = "pane", state = "visible" },
+      { name = "review", slot = "center", kind = "pane", state = "visible" },
     },
     focus = focused_pane,
     -- Answers to the programs THIS mod asked for. Empty unless a test filled
@@ -197,9 +198,6 @@ local function snapshot(diff)
     runs = runs_backing,
   }
   store_backing.selected = "s1"
-  -- The review is the agent pane's Review tab, so every block here starts on it.
-  -- `tests/agent.lua` asks what the other two tabs do.
-  state_backing["tab:s1"] = "review"
 end
 
 --- A body of `files` files with `lines` changed lines each.
@@ -457,7 +455,7 @@ local function hasnt(name, text, needle)
 end
 
 local target_lib = require("thurbox-code-review.lib.target")
-local pane = assert(loadfile(REPO .. "/plugins/20_agent.lua"))()
+local pane = assert(loadfile(REPO .. "/plugins/40_review.lua"))()
 local CTX = { width = 120, height = 40, focused = true, elapsed = 0 }
 
 local function render(ctx)
@@ -967,74 +965,118 @@ do
   diff.forget("s1")
 end
 
-print("== the way out is the Agent tab ==")
-do
-  -- The review is a tab of the agent pane, as v1 had it, so leaving it shows the
-  -- agent's terminal again — whichever pane the key was pressed from — and no
-  -- other pane is ever focused on the way in or out.
-  local diff = require("thurbox-code-review.lib.diff")
-  diff.forget("s1")
+local function focus_commands()
+  local out = {}
+  for _, entry in ipairs(commands) do
+    if entry.kind == "focus" then
+      out[#out + 1] = entry.args
+    elseif entry.kind == "action" then
+      out[#out + 1] = { action = entry.args.text }
+    end
+  end
+  return out
+end
+
+local function clear_commands()
   for index = #commands, 1, -1 do
     commands[index] = nil
   end
-
-  snapshot(ready(2, 3))
-  pane.on_action("review.open")
-  eq("the open key toggles back to the agent tab", state_backing["tab:s1"], nil)
-  pane.on_action("review.open")
-  eq("and in again", state_backing["tab:s1"], "review")
-
-  -- `esc` and a send leave the same way, so the exits cannot disagree.
-  pane.on_action("review.close")
-  eq("esc leaves onto the agent tab", state_backing["tab:s1"], nil)
-  state_backing["tab:s1"] = "review"
-  pane.on_action("review.send")
-  eq("send leaves onto the agent tab, to watch it read", state_backing["tab:s1"], nil)
-
-  local elsewhere = nil
-  for _, entry in ipairs(commands) do
-    if entry.kind == "focus" and entry.args.text ~= "agent" then
-      elsewhere = entry.args.text
-    end
-  end
-  eq("and only the agent pane is ever focused", elsewhere, nil)
-
-  diff.forget("s1")
 end
 
-print("== the session-column toggle is on the border ==")
+print("== F7 and esc go back where you came from; a send shows the agent ==")
 do
-  -- The strip is the agent pane's own, drawn on every tab — so the chevron is on
-  -- the review's border because it is on the agent's, not because a second pane
-  -- drew a copy of it.
   local diff = require("thurbox-code-review.lib.diff")
   diff.forget("s1")
   snapshot(ready(2, 3))
 
-  local toggles = 0
-  local tree = render()
-  for _, run in ipairs((tree.frame and tree.frame.overlay and tree.frame.overlay.top_left) or {}) do
-    if run.role == "action:sessions.toggle_panel" then
-      toggles = toggles + 1
+  clear_commands()
+  focused_pane = "agent"
+  snapshot(ready(2, 3))
+  pane.on_action("review.open")
+  local seen = focus_commands()
+  eq("from elsewhere, F7 focuses the review", seen[1] and seen[1].text, "review")
+  eq("without toggling", seen[1] and seen[1].toggle, nil)
+
+  clear_commands()
+  focused_pane = "review"
+  snapshot(ready(2, 3))
+  pane.on_action("review.open")
+  seen = focus_commands()
+  eq("in the review, F7 toggles back", seen[1] and seen[1].toggle, true)
+
+  clear_commands()
+  pane.on_action("review.close")
+  seen = focus_commands()
+  eq("esc toggles back too", seen[1] and seen[1].toggle, true)
+
+  clear_commands()
+  pane.on_action("review.send")
+  seen = focus_commands()
+  eq("a send shows the agent tab", seen[1] and seen[1].action, "terminal.agent")
+  eq("and focuses the agent pane", seen[2] and seen[2].text, "agent")
+
+  clear_commands()
+  focused_pane = "agent"
+  snapshot(ready(2, 3))
+  pane.on_action("review.close")
+  eq("esc run from the palette elsewhere does nothing", #focus_commands(), 0)
+  pane.on_action("review.next")
+  seen = focus_commands()
+  eq("a review action run from elsewhere shows the review", seen[1] and seen[1].text, "review")
+  eq("without toggling it away", seen[1] and seen[1].toggle, nil)
+
+  focused_pane = "review"
+  diff.forget("s1")
+end
+
+print("== the top border reads as a third tab ==")
+do
+  local diff = require("thurbox-code-review.lib.diff")
+  diff.forget("s1")
+  snapshot(ready(2, 3))
+  thurbox.registry.keys[#thurbox.registry.keys + 1] =
+    { action = "review.open", key = "f7", mod = "review" }
+
+  local roles_seen, labels = {}, {}
+  for _, run in ipairs((render().frame.overlay or {}).top_left or {}) do
+    if run.role then
+      roles_seen[run.role] = true
     end
+    labels[#labels + 1] = run.text
   end
-  -- Two runs, ONE target: the chevron reads accent and the hint muted, but both
-  -- carry the same verb so the kernel hit-tests them as one button.
-  eq("chevron and hint are both targets", toggles, 2)
+  local strip = table.concat(labels)
+  check("the Agent chip shows the agent", roles_seen["action:terminal.agent"] == true)
+  check("the Shell chip opens the shell", roles_seen["action:terminal.shell"] == true)
+  has("the Review chip names its key", strip, "Review · F7")
 
-  local drawn = joined(render())
-  check("the arrow points the way the list will move", drawn:find("◀", 1, true) ~= nil)
-  check("and the chord is named", drawn:find("F9", 1, true) ~= nil)
+  local narrow = {}
+  for _, run in
+    ipairs(
+      (render({ width = 26, height = 20, focused = true, elapsed = 0 }).frame.overlay or {}).top_left
+        or {}
+    )
+  do
+    narrow[#narrow + 1] = run.text
+  end
+  local squeezed = table.concat(narrow)
+  has("a narrow pane keeps the Review chip", squeezed, "Review")
+  hasnt("it drops the keys first", squeezed, "F7")
+  hasnt("then the Shell chip", squeezed, "Shell")
 
-  -- Collapsed, it points the other way.
-  store_backing["panels.sessions"] = false
-  check("collapsed, it points back", joined(render()):find("▶", 1, true) ~= nil)
-  store_backing["panels.sessions"] = nil
-
-  -- Narrow: the hint goes before the chevron does, and below the floor both do.
-  local narrow = joined(render({ width = 30, height = 20, focused = true, elapsed = 0 }))
-  check("a narrow pane keeps the arrow", narrow:find("◀", 1, true) ~= nil)
-  check("but drops the chord", narrow:find("F9", 1, true) == nil)
+  thurbox.registry.keys[#thurbox.registry.keys + 1] =
+    { action = "shell.open", key = "f8", mod = "agent" }
+  local function strip_of(tree)
+    local out = {}
+    for _, run in ipairs((tree.frame and tree.frame.overlay or {}).top_left or {}) do
+      out[#out + 1] = run.text
+    end
+    return table.concat(out)
+  end
+  local bundled = assert(loadfile(UI .. "/mods/20_agent.lua"))()
+  local theirs = strip_of(bundled.render(CTX))
+  local ours = strip_of(render())
+  has("the toggle is on the border too", ours, "◀ F9")
+  eq("Agent and Shell sit where the agent pane draws them", string.sub(ours, 1, #theirs), theirs)
 
   diff.forget("s1")
 end
@@ -1127,9 +1169,8 @@ do
     commands[index] = nil
   end
   pane.on_action("review.send")
-  eq("sending shows the agent tab, to watch it read", state_backing["tab:s1"], nil)
-  -- Back onto the review, as F7 would, for the blocks below that keep using it.
-  state_backing["tab:s1"] = "review"
+  local after_send = focus_commands()
+  eq("sending shows the agent, to watch it read", after_send[#after_send].text, "agent")
   local sent = nil
   for _, entry in ipairs(commands) do
     if entry.kind == "send" then
@@ -1869,7 +1910,20 @@ do
     },
   }
   store_backing.selected = nil
-  has("the agent pane's own empty frame is drawn", joined(render()), "No active sessions")
+  has("with no session, the review says so", joined(render()), "No session selected")
+  focused_pane = "review"
+  _G.thurbox.focus = "review"
+  for index = #commands, 1, -1 do
+    commands[index] = nil
+  end
+  pane.on_action("review.close")
+  local left = false
+  for _, entry in ipairs(commands) do
+    if entry.kind == "focus" and entry.args.toggle then
+      left = true
+    end
+  end
+  check("and esc still leaves it", left)
 end
 
 print(string.format("\n%d checks, %d failures", count, failures))

@@ -227,8 +227,8 @@ is written by the Interface tab's `t` and by nothing else — there is no
 `thurbox-cli mod trust <path>`.
 
 The consequence is narrow and real: **a mod that declares a capability cannot
-be exercised by an automated test**. `tests/render-proof.sh` drives a real
-thurbox in a real terminal, and to reach the picker at all it has to write the
+be exercised by an automated test**. The real-terminal test that existed up to
+v0.3 had to write the
 grant into `$XDG_CONFIG_HOME/thurbox-dev/ui.json` itself — computing the FNV-1a
 digest that `kernel::bundled::digest` computes, and depending on the bare-string
 grant form that `read_overrides` accepts. That is a test reaching into a private

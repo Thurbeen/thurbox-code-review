@@ -1,116 +1,93 @@
 # thurbox-code-review: the guide
 
-Everything the [README](../README.md) leaves out: what the mod replaces, how it
+Everything the [README](../README.md) leaves out: where the mod sits, how it
 behaves, why, and how to work on it.
 
 ## What it installs
 
-A mod cannot add a tab to a pane it does not own, so this repository ships
-**its own agent pane**: thurbox's agent pane, vendored unchanged from **thurbox
-v2.35.2**, plus the Review tab. It replaces thurbox's `ui/mods/20_agent.lua`.
-The review itself lives in `lib/`. Agent and Shell draw and take keys exactly
-as in thurbox's pane — the tests render both side by side to prove it.
+One pane, `review` (`plugins/40_review.lua`), in thurbox's `center` switch
+slot beside thurbox's own agent pane. The review itself lives in `lib/`.
+Nothing of thurbox's is replaced or edited:
 
-That has three consequences, and the install steps below deal with each:
+- the bundled `mods/20_agent.lua` keeps loading, so Agent and Shell are always
+  the ones your thurbox ships;
+- `mod install` is the only step, and `mod remove review` leaves the stock
+  interface;
+- the `run` grant is made to the review pane's own file.
 
-- **It replaces the bundled agent pane.** Both are named `agent` and both occupy
-  the `center` slot, and `mod install` does not remove the bundled one.
-- **It cannot be combined with another agent pane fork**, such as one another
-  mod ships. Two forks is the same problem as two agent panes.
-- **The `run` grant is made to the agent pane's file**, since the review is part
-  of that pane now.
+In a switch slot one occupant shows at a time. The agent pane is the default;
+the review is an alternate, reached with `F7`, the **Review** pill in the
+action band, or `Ctrl+P`. `Ctrl+H` / `Ctrl+L` stop once on the slot, on the
+agent, and never on the review. `F7` and `Esc` in the review go back to the
+pane you came from.
 
-What changes on the border:
+The review's top border carries the same toggle and chips as the agent pane's,
+in the same columns, so it reads as a third tab. When the pane is narrow it
+drops the key hints first, then Shell, and always keeps Review:
 
 ```text
-before ┏ ◀ F9 ━ Agent ━ Shell · F8 ━━━━━━━━━━━━━━━━ ▸ weather (claude) [feat/x] [Idle] ┓
-after  ┏ ◀ F9 ━ Agent ━ Shell · F8 ━ Review · F7 ━ ▸ weather (claude) [feat/x] [Idle] ┓
+agent   ┏ ◀ F9 ━ Agent ━ Shell · F8 ━━━━━━━━━━━━━━━━ ▸ weather (claude) [feat/x] [Idle] ┓
+review  ┏ ◀ F9 ━ Agent ━ Shell · F8 ━ Review · F7 ━━━━━━━━━━━━━━━━━━━━━━━ ▸ main..HEAD ┓
 ```
+
+`Agent` and `Shell` there run the agent pane's own `terminal.agent` and
+`terminal.shell` actions.
 
 ## Focus
 
-The pane says whether it has the keys the way every thurbox v2.35 pane does, on
-all three tabs and in every state the review has:
+The review says whether it has the keys the way every thurbox pane does:
 
 | cue | focused | unfocused | survives no colour |
 |---|---|---|---|
 | border glyphs | thick `┏━┓┃`, and `━` between the chips | thin, rounded `╭─╮│` | yes |
 | title | ` ▸ Title `, bold, on a filled badge | ` Title `, plain | yes |
 | colour | `border_focused` | `border_unfocused` | no |
-| terminal cursor | painted (Agent, Shell) | not painted | yes |
 
-The Review tab's title badge is the range under review (` ▸ main..HEAD `), as
-the Agent tab's is the session. The tab chips say which **view** is up, not which
-pane has the keys, so the active one is the neutral selection pair and the others
-are muted text — never the badge's fill. The rule between the file list and the
-diff is thin and quiet in both states: it splits the pane, it does not frame one.
+The title badge is the range under review (` ▸ main..HEAD `). The chips say
+which view is up, not which pane has the keys, so the active one is the neutral
+selection pair and the others are muted text. Every colour is a theme role, so
+all 36 palettes restyle it.
 
-Every colour is a theme role, so all 36 palettes restyle it. Below thurbox v2.35
-the pane keeps that release's rounded, unmarked frame rather than failing.
+## Upgrading from v0.2 or v0.3, the agent pane fork
 
-`tests/focus-proof.sh` renders these cues in a real thurbox, per theme, with
-and without colour (`STILLS=<dir>` keeps the stills).
-
-## Upgrading from v0.1.0, the standalone review pane
-
-v0.1.0 installed `plugins/40_review.lua`, and `mods.toml` still names that
-file. `thurbox-cli mod update` moves the clone to this version and then has
-nothing to load: it reports `updated thurbox-code-review/plugins/40_review.lua`,
-and `mod check` shows thurbox's own `agent` and no `review`. Remove the old
-entry by its file and install again:
+v0.2 and v0.3 installed `plugins/20_agent.lua`, a copy of the agent pane, and
+`mods.toml` still names that file. After `mod update` there is nothing at that
+path to load. Remove the old entry by its file and install again:
 
 ```bash
-thurbox-cli mod remove thurbox-code-review/plugins/40_review.lua
+thurbox-cli mod remove thurbox-code-review/plugins/20_agent.lua
 thurbox-cli mod install git+https://github.com/Thurbeen/thurbox-code-review
 ```
 
-Then carry on from [install step 3](../README.md#install). Mod state and grants belong to a file, and the file
-is a different one now, so three things do not come across: notes written in
-v0.1.0 (which a restart would have lost anyway), the four view settings (now
-`review_*` on the agent pane, back at their defaults), and a `run` grant ([install step 6](../README.md#install)
-again).
+If you deleted the bundled `mods/20_agent.lua` as the old README said, bring
+it back: `Ctrl+,` → `]` → `mods/20_agent.lua` → `r`. Notes, the four view
+settings (now under the `review` pane) belong to a file, so they do not carry
+over.
+
+v0.1.0 installed `plugins/40_review.lua`, the same file as now: `mod update`
+is enough.
 
 ## Troubleshooting
 
-**There is no Review tab.** Run `thurbox-cli mod check`.
+**`F7` does nothing.** Run `thurbox-cli mod check`.
 
-- `agent, agent` — the bundled pane still loads. Do [install step 3](../README.md#install).
-- `agent` and `review`, or `agent` alone right after a `mod update` — that is
-  v0.1.0's entry. See
-  [Upgrading from v0.1.0](#upgrading-from-v010-the-standalone-review-pane).
-- no `agent` at all — this pane is off. Do [install step 5](../README.md#install). A load error shows on its row
-  in the Interface tab, and in `thurbox-cli mod list`.
-- an older thurbox — `thurbox-cli version` below 3.24.0. Upgrade thurbox.
-- `agent`, and still no Review chip — thurbox's `code_review = false` under
-  `[features]` turns the tab off, the way `shell_pane = false` turns off Shell.
+- no `review` in `loaded` — the pane is off. Turn it on in `Ctrl+,` → `]`.
+  A load error shows on its row there, and in `thurbox-cli mod list`.
+- `agent` twice — a v0.2 or v0.3 entry is still installed. See
+  [Upgrading](#upgrading-from-v02-or-v03-the-agent-pane-fork).
+- no `agent` — the bundled agent pane was deleted. `Ctrl+,` → `]` →
+  `mods/20_agent.lua` → `r`.
+- an older thurbox — `thurbox-cli version` below 3.38.0. Upgrade thurbox.
 
-**Two agent panes are enabled.** This happens with the bundled pane, or with
-another mod's fork of `20_agent.lua`. Both load; the first in load
-order is drawn, and `mod check` warns that the other `shares the "center"
-slot and is not the one shown by default`. In a test with each pair, this pane
-was the one drawn, and it misbehaves in the same way: `Ctrl+L` stops on the
-hidden one and brings it forward, so the strip loses its Review chip and the
-ring has three stops for two visible panes. Keep one — turn the other off with
-`space` in the Interface tab. Two forks of the agent pane cannot be combined;
-their changes would have to be merged into one file.
-
-**`F7` does something else, or nothing.** Another mod declares `f7` too. `F1`
-opens Keybindings, which lists what every key is bound to: move to *review this
-session's changes* (or to the other binding) and press `r` to rebind it. The
-Review chip and `Ctrl+P` reach the tab whatever `F7` does.
-
-**Letters, `Tab` and `Esc` go to the agent.** On the Agent and Shell tabs they
-should. The review's keys are declared on the agent pane, and each one is handed
-on to the terminal unless the Review tab is showing.
+**`F7` does something else.** Another mod declares `f7` too, and `mod check`
+names it. Rebind either action in `ui.json` `bindings`, or in `F1`. The Review
+pill and `Ctrl+P` reach the review whatever `F7` does.
 
 ## Keys in detail
 
-The [README](../README.md#keys) lists them. On the Agent and Shell tabs every one of the review's letters reaches the terminal, as
-it always did. `F1` and `Ctrl+P` list them under the agent pane, because that is
-the pane that declares them — and a review row run from the palette does nothing
-unless the Review tab is showing, for the same reason a letter does not.
-
-![The wheel scrolling the diff, then the changed-files list on its own; d/u half pages; ⇥ landing a file on the first line; a long line panned with l](../media/scrolling.gif)
+The [README](../README.md#keys) lists them. They are scoped to the review
+pane, so the agent's terminal never sees them claimed. `F1` and `Ctrl+P` list
+every one under `review`.
 
 **Scrolling moves the view, not only the cursor.** The wheel scrolls and leaves
 the cursor where it is until the view would leave it behind; the page and
@@ -133,8 +110,8 @@ other pane and a chord that means two different things depending on where you
 are standing is worse than one spelled differently here. Marking is `m`.
 
 `v`, `w`, `f` and the syntax switch are the **same** four settings you see in
-`Ctrl+,`, under the agent pane as `review_side`, `review_wrap`,
-`review_files` and `review_syntax` — the key writes the setting rather than
+`Ctrl+,`, under the review pane as `side`, `wrap`,
+`files` and `syntax` — the key writes the setting rather than
 shadowing it, so the modal always shows what the keys did and resetting it there
 works.
 
@@ -146,14 +123,14 @@ so `t ↵` changes nothing.
 
 The kernel computes exactly one of those — the branch when a session has a base,
 the working changes when it does not. The rest are asked for by running `git`,
-which is why the agent pane declares one capability on the review's behalf:
+which is why the review pane declares one capability:
 
 ```lua
 capabilities = { "run" },
 ```
 
-**Untrusted, everything else still works.** `run` is simply absent until you
-grant it ([install step 6](../README.md#install)), and without it the review draws the kernel's diff —
+**Without `run`, everything else still works.** thurbox grants it on load
+([Requirements](../README.md#requirements)); where it is absent the review draws the kernel's diff —
 `t` still opens, and names the choices it cannot serve rather than hiding them.
 **Nothing is run until you open the picker**, and nothing at all for the target
 the kernel already has.
@@ -188,37 +165,12 @@ otherwise:
 `KERNEL-GAPS.md` §4 has the shape a kernel-side `DiffStore` keyed on
 `(session, target)` would take, and what it would fix that this cannot.
 
-## The fork, and keeping it current
+## Not pure
 
-`plugins/20_agent.lua` is thurbox's agent pane with a Review tab added, kept so
-an upstream change to the pane is a merge. Every line the fork adds or alters
-carries `review tab:`, and the table the pane returns is upstream's line for line
-— the review's keys, settings and capability are appended after it. The file is
-vendored from the release its header names (v2.35.2 today).
-
-When a thurbox release changes its agent pane, merge it three ways:
-the release the fork is vendored from is the base, the new release is theirs.
-Pull requests are squash-merged, so there is no vendor commit in `main`'s history
-for `git merge` to find, and `git merge-file` does the same merge on the one file:
-
-```bash
-old=v2.35.2 new=vX.Y.Z
-git -C /path/to/thurbox show "$old:ui/plugins/20_agent.lua" > /tmp/base.lua
-git -C /path/to/thurbox show "$new:ui/mods/20_agent.lua" > /tmp/theirs.lua
-git merge-file -L fork -L "$old" -L "$new" plugins/20_agent.lua /tmp/base.lua /tmp/theirs.lua
-# Resolve what conflicts — the `review tab:` lines are the fork's — and let the
-# tests say whether Agent and Shell still match.
-```
-
-`tests/agent.lua` loads the pinned tag's pane beside this one and fails if the
-Agent or Shell tab draws or routes a key differently, so bump `THURBOX_TAG` in
-`.github/workflows/ci.yml` in the same change.
-
-**It costs the Agent tab its `pure` flag.** The review parses a large diff a
-bite per render, and a pure pane is not rendered again until something it read
-changes — so this pane renders every frame, where thurbox's is skipped when
-nothing moved. `MEASUREMENTS.md` has the number: about a tenth of one of the
-kernel's instruction batches a frame.
+The review parses a large diff a bite per render, and a pure pane is not
+rendered again until something it read changes, so the review pane is not
+`pure`. It renders only while it is the slot's visible occupant.
+`MEASUREMENTS.md` has the cost.
 
 ## The one rule
 
@@ -231,13 +183,12 @@ ideas share a variable the rule is gone.
 
 ## How it is built
 
-The agent pane draws the frame on every tab — the tab strip on the top border,
-the title on the right of it — and on the Review tab it hands the render, keys
-and clicks to `lib/review.lua`. The review puts its key hints on the bottom
+`plugins/40_review.lua` draws the chips on the top border and hands the render,
+keys and clicks to `lib/review.lua`. The review puts its key hints on the bottom
 border and its scrollbar on the right border column, both overlays of the same
 kernel frame, so they cost no content row or column. A review that throws is
-drawn as an error inside that frame, under the strip, so a bug in the diff code
-never takes the terminal tabs with it.
+drawn as an error inside its own frame; the agent pane is a different mod and
+keeps working.
 
 Two shapes inside the frame, which is design.md **D2**:
 
@@ -384,66 +335,47 @@ can still be ticked off.
 ## Developing
 
 ```bash
-# The Lua tests need thurbox's `ui/` at the tag CI pins. A checkout works, or
-# just the tree: git -C <thurbox> archive v3.24.0 ui thurbox.yml | tar -x -C <dir>
-export THURBOX_REPO=/path/to/thurbox
+# The Lua tests need thurbox's `ui/` at the tag CI pins:
+# git -C <thurbox> archive v3.38.0 ui thurbox.yml | tar -x -C <dir>
+export THURBOX_REPO=/path/to/that/dir
 
-selene .                      # the sandbox contract, statically
-stylua --check .
-thurbox-cli mod check         # loads the interface the way thurbox does
+selene . && stylua --check .  # the sandbox contract, statically
 tests/run.sh                  # the pure modules, under a real Lua
-tests/run.sh --render         # the review's node tree, and the agent pane's tabs
+tests/run.sh --render         # the review's node tree
 tests/run.sh --measure        # the cost, in the kernel's own unit
-tests/render-proof.sh         # the tabs and the review, in a real thurbox
+tests/e2e/review.sh           # install, F7, the ring, the palette, remove
+demo/record.sh                # demo.gif and demo.mp4 into .demo/
 ```
 
-`.publish.yaml` declares the same checks as the gate, and CI
-(`.github/workflows/ci.yml`) runs them against the pinned thurbox tag, plus
-`mod check` on a real install made with that release's `thurbox-cli` — with
-the bundled agent pane deleted as install step 3 says, asserting one `agent` and no
-warning beyond the `on_click` one `mod check` gives every installed pane that
-has a click handler. The vendored `thurbox.yml` must match the tag's; CI says so when it
-drifts.
+`.publish.yaml` declares the same checks as the gate, and CI runs them against
+the pinned thurbox tag. The vendored `thurbox.yml` must match the tag's; CI
+says so when it drifts.
 
-`tests/render-proof.sh` runs against a release as well as a checkout: extract
-`ui/` and `scripts/dev/lib/` from the tag into `THURBOX_REPO` and point
-`THURBOX_BIN` at that release's binaries.
-
-The README's GIF is `demo/record.sh`: a throwaway thurbox (`demo/sandbox.sh` — its
-own `HOME`, XDG roots and tmux socket, and a made-up project) recorded with
-asciinema, driven by tmux because F7 is an F-key, and rendered with agg. It
-is recorded in thurbox's own `doom` theme, set the way the theme picker sets it
-(`THEME=<name>` records another), with the update check off so no release badge
-lands in the frame. It refuses to render a cast that contains the recording
-machine's username, hostname or paths. The current take is thurbox v2.53.1,
-asciinema 3.2.1 and agg 1.9.0.
+`tests/e2e/review.sh` runs a real `fleet` on `runtime-mux` and a real thurbox
+in a private tmux server, under a throwaway HOME, with a stub agent whose
+worktree has an uncommitted change. It installs a commit of the working copy
+with `git+file://` and checks: `mod check` loads `agent` once and `review` once
+with no chord or slot warning; the bundled agent pane is untouched; `F7` opens
+the review and `F7` and `Esc` leave it; `Ctrl+H` / `Ctrl+L` never stop on it;
+every action is listed for the palette and `review.open` (`F7`) is the only
+global one; and
+`mod remove review` gives back the stock list. `THURBOX_BIN=<dir>` names the
+release binaries to use.
 
 Three layers, because each catches what the one below cannot:
 
 - **`mod check`** loads the interface but never calls `render`, so it cannot
   tell a pane that draws from a pane that throws.
-- **`tests/run.sh --render`** calls `render` against a faked snapshot and asserts
-  on the node tree — including, mechanically, that every node kind is one of the
-  four, and that the Agent and Shell tabs are thurbox's own. A screenshot shows
-  *what* was painted; this shows *why*.
-- **`tests/render-proof.sh`** stands up a hermetic thurbox in a tmux pane with
-  real sessions, worktrees and base branches, drives it with keys and mouse
-  reports, and captures the frames. It is where the things only a real kernel
-  decides are asserted: that the review's letters reach the agent on the Agent
-  tab, that `Ctrl+H` / `Ctrl+L` have two stops, and that a click on a chip selects
-  its tab.
+- **`tests/run.sh --render`** calls `render` against a faked snapshot and
+  asserts on the node tree. A screenshot shows *what* was painted; this shows
+  *why*.
+- **`tests/e2e/review.sh`** is where the things only a real kernel decides are
+  asserted: focus, the ring, the registry and install.
 
-Between them they found every bug this review has had: the scrollbar's missing
-`▼`, a footer that advertised a bare `e` with no label, a files list that printed
-`src/` twice, a search box that refreshed the diff when you typed the `r` in
-"greet", and file rows that went dead while a large diff was still parsing.
-
-The middle layer exists because a capture once *misled* me — a torn frame, top
-border from one paint and bottom from the one before, that looked like the pane
-choosing the wrong footer. Captures are evidence about pixels, not about
-decisions.
-
-Both scripts write only under `$XDG_CACHE_HOME` and a temp directory; nothing
-generated lands in this working copy, because a dirty tree is what makes
-`mod update` refuse to move. That is also why there is no `.gitignore`: there
-is nothing this repository generates for one to cover.
+The demo is a release asset, never a file in git. `demo/record.sh` installs
+the working copy (or `SRC=<checkout>`) in the same sandbox, drives thurbox
+with tmux keys (vhs cannot send `F7`), captures the pane with its colours each
+tick into an asciicast, and renders `demo.gif`, `demo.mp4` and a PNG still of
+each step with agg and ffmpeg into the git-ignored `.demo/`. The README links
+the latest release's `demo.gif` and `demo.mp4`, so each release must carry
+both.

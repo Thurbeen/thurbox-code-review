@@ -1,10 +1,3 @@
--- The Review tab of the agent pane: a session's worktree against its base branch.
---
--- `plugins/20_agent.lua` draws the tab strip and the frame, and hands keys,
--- clicks and the render to this module only while the Review tab is showing.
--- Everything inside that frame is decided here; nothing here knows about the
--- terminal tabs beside it.
---
 -- v1 shipped this natively — 1,844 lines of rendering and 2,610 of state — and
 -- it went with `src/ui`. This is the mod that pays it back, and it is the
 -- first consumer of `thurbox.diffs` anywhere.
@@ -40,16 +33,13 @@
 -- Comments and review marks have storage in the kernel (`storage::review`,
 -- `review_comments` / `review_marks`, schema v38) that survived the deletion of
 -- v1's UI. None of it is published to Lua and there is no command to write one,
--- so this pane CANNOT persist a comment. It says so, once, rather than keeping
--- comments in `state` where they would look persistent and vanish on the next
--- upgrade. `KERNEL-GAPS.md` at the repository root states the exact read and command
--- that would close it.
+-- so notes live in `state` and last until thurbox quits. `KERNEL-GAPS.md` at the
+-- repository root states the exact read and command that would close it.
 
 local theme = require("lib.theme")
 local widgets = require("lib.widgets")
 
--- The focus language, the same one the agent pane's other tabs speak.
-local focus = require("thurbox-code-review.lib.chrome")
+local focus = require("lib.chrome")
 local diff = require("thurbox-code-review.lib.diff")
 local rows = require("thurbox-code-review.lib.rows")
 local export = require("thurbox-code-review.lib.export")
@@ -58,14 +48,7 @@ local textinput = require("lib.textinput")
 local syntax = require("thurbox-code-review.lib.syntax")
 local target = require("thurbox-code-review.lib.target")
 
---- The mod whose settings these are: the agent pane, which declares them on
---- this module's behalf. Named once because the lookup and the write both need
---- it.
-local NAME = "agent"
-
---- Prefixed, because they sit beside the agent pane's own in `Ctrl+,`, and
---- a bare `wrap` there would not say what it wraps.
-local SETTING_PREFIX = "review_"
+local NAME = "review"
 
 --- Columns the changed-files list asks for, and the width below which the pane
 --- stops offering it at all. Below `FILES_MIN_PANE` there is not room for a diff
@@ -371,7 +354,7 @@ end
 local function toggle_value(id, declared)
   local registry = (thurbox and thurbox.registry and thurbox.registry.settings) or {}
   for _, entry in ipairs(registry) do
-    if entry.mod == NAME and entry.id == SETTING_PREFIX .. id then
+    if entry.mod == NAME and entry.id == id then
       if entry.value ~= nil then
         return entry.value == true
       end
@@ -384,7 +367,7 @@ end
 --- Flip a declared setting, and say what it will become.
 local function set_toggle(id, declared)
   local now = not toggle_value(id, declared)
-  command("set", { text = NAME .. "." .. SETTING_PREFIX .. id, flag = now })
+  command("set", { text = NAME .. "." .. id, flag = now })
   return now
 end
 
@@ -533,8 +516,7 @@ end
 --- The title is runs — the range's badge, then the counts — and it loses from
 --- the right: the counts go first, then the badge's tail. The badge is cut
 --- rather than dropped, so a narrow pane keeps the ` ▸ ` that says it has the
---- keys, as the Agent tab's title does. The strip is the way between tabs; the
---- title is only a report.
+--- keys. The strip is the way between views; the title is only a report.
 local function fit_title(runs, width, reserved)
   local available = math.max(0, width - 2 - reserved - 1)
   local function measure()
@@ -1253,75 +1235,34 @@ local function page(id, in_force, direction)
   scroll_view(id, in_force, direction * math.max(1, view_of(id).height - 1), true)
 end
 
--- ── the module the agent pane calls ─────────────────────────────────────────
-
 local review = {}
 
---- ONE capability, declared by the agent pane on this module's behalf, and the
---- review works without it.
----
---- The kernel computes exactly one of v1's three review targets — the branch
---- when a session has a base, the working changes when it does not — so the
---- other two, and every per-commit target, have to be asked for. `run` is the
---- only door to git, and it is off until you grant it.
----
---- Untrusted, nothing here degrades except the picker: the kernel's diff draws
---- exactly as it does trusted, and `t` opens a list that names the other choices
---- and says they need trust rather than hiding them. Nothing is run until you
---- open that list or pick something in it.
 review.CAPABILITIES = { "run" }
 
 review.SETTINGS = {
   {
-    id = SETTING_PREFIX .. "side",
+    id = "side",
     desc = "Review: start with the diff side by side rather than unified",
     default = false,
   },
   {
-    id = SETTING_PREFIX .. "syntax",
+    id = "syntax",
     desc = "Review: colour the code, not only the change",
     default = true,
   },
   {
-    id = SETTING_PREFIX .. "wrap",
+    id = "wrap",
     desc = "Review: start with long diff lines soft-wrapped",
     default = false,
   },
   {
-    id = SETTING_PREFIX .. "files",
+    id = "files",
     desc = "Review: show the changed-files list beside the diff",
     default = true,
   },
 }
 
---- The review's keys, declared on the agent pane.
----
---- Mod-scoped, so they resolve while the agent pane has focus on EVERY tab;
---- the pane declines them off the Review tab, which is what carries `j`, `tab`
---- or `esc` on to the terminal. `pageup` / `pagedown` are not here: the pane's
---- own page keys are routed to the review's pages while it is showing, because
---- one key is bound to one action.
 review.KEYS = {
-  -- v1's chord and its F-key alternate. `passthrough` leaves a bare
-  -- Ctrl+<letter> to the agent's own line editing while a terminal has focus,
-  -- which is why the F-key exists: it is the one that works from where the
-  -- user is standing.
-  {
-    key = "ctrl+x",
-    action = "review.open",
-    desc = "review this session's changes",
-    scope = "global",
-    group = "UI",
-    passthrough = true,
-  },
-  {
-    key = "f7",
-    action = "review.open",
-    desc = "review this session's changes",
-    scope = "global",
-    group = "UI",
-  },
-
   { key = "j", action = "review.next", desc = "next line" },
   { key = "down", action = "review.next", desc = "next line" },
   { key = "k", action = "review.previous", desc = "previous line" },
@@ -1374,13 +1315,6 @@ review.KEYS = {
   { key = "delete", action = "review.delete", desc = "delete the note under the cursor" },
 }
 
---- Draw the review for the selected session inside the agent pane's frame.
----
---- `chrome` is what the pane puts on the border of every tab: `level`, the focus
---- level; `border`, the border style; `strip`, the tab strip for the top-left;
---- and `reserved`, the column the strip ends at, which the right-aligned title is
---- fitted against. The border's glyphs and the title's badge follow `level`, so
---- this tab says whether the pane has the keys exactly as Agent and Shell do.
 function review.render(ctx, chrome)
   local width, height = ctx.width or 0, ctx.height or 0
   local level = chrome.level or focus.level(ctx.focused)
@@ -1403,9 +1337,18 @@ function review.render(ctx, chrome)
     return body
   end
 
-  -- The pane asks only with a session selected; drawn rather than thrown, if not.
   if not session then
-    return frame({ body = centred({}) })
+    return frame({
+      body = centred({
+        { { text = "No session selected", style = { fg = theme.text, bold = true } } },
+        {
+          {
+            text = "pick one in the session list to review its changes",
+            style = { fg = theme.muted },
+          },
+        },
+      }),
+    })
   end
 
   local id = session.id
@@ -1424,8 +1367,6 @@ function review.render(ctx, chrome)
   -- picker, and a header that kept saying `main..HEAD` over one commit's diff
   -- would be the pane lying about the only thing it exists to show.
   local range = target.label(here, session, target.known_commits(session))
-  -- The title's badge is the range, as the session is on the Agent tab: marked
-  -- and filled while the pane has the keys, plain while it does not.
   local badge = { text = focus.label(range, level), style = focus.title_style(level) }
   local range_runs = { badge }
 
@@ -1897,15 +1838,13 @@ function review.on_scroll(wheel)
   return true
 end
 
---- A declared key, while the Review tab is showing.
----
---- `leave` shows the Agent tab — the way out of a review, for `esc` and after a
---- send, as v1's review was a tab of the centre and leaving it showed the
---- terminal again.
 function review.on_action(action, leave)
   local session = selected()
   if not session then
-    return action ~= "review.close"
+    if action == "review.close" then
+      leave()
+    end
+    return true
   end
   local id = session.id
 
@@ -2046,10 +1985,6 @@ function review.on_action(action, leave)
       close_find(id)
       return true
     end
-    -- The same destination as the key that opened it. Closing a review means
-    -- the centre showing its main pane again — v1's behaviour, and what the
-    -- open key now does; an `Esc` that went somewhere else would make the two
-    -- ways out of this pane disagree.
     leave()
     return true
   end
@@ -2269,8 +2204,6 @@ function review.on_action(action, leave)
           target.label(target_of(id), session, target.known_commits(session))
         ),
     })
-    -- Onto the Agent tab, to watch the agent read it — the same way out as
-    -- `esc` and the open key.
     leave()
   else
     return false
