@@ -96,39 +96,41 @@ thurbox is then as it shipped: the agent pane was never touched.
 
 ## Interface
 
-The mod knows no other mod. Its one pane replaces thurbox's bundled agent pane,
-`mods/20_agent.lua`, under the same name `agent` in the `center` slot. This is
-everything it reads and offers, for anyone wiring it to something else.
+The mod knows no other mod. Its one pane, `review`, sits in the `center` slot
+beside thurbox's own agent pane and replaces nothing. This is everything it
+reads and offers, for anyone wiring it to something else.
 
 Reads:
 
 | Input | Shape |
 | --- | --- |
-| Setting `agent.review_side` | boolean, default `false` |
-| Setting `agent.review_syntax` | boolean, default `true` |
-| Setting `agent.review_wrap` | boolean, default `false` |
-| Setting `agent.review_files` | boolean, default `true` |
-| `[features]` `shell_pane`, `code_review` | booleans in thurbox's config, default `true` |
+| Setting `review.side` | boolean, default `false` |
+| Setting `review.syntax` | boolean, default `true` |
+| Setting `review.wrap` | boolean, default `false` |
+| Setting `review.files` | boolean, default `true` |
+| `[features]` `shell_pane` | boolean in thurbox's config, default `true`: hides the Shell chip |
 | `store.selected` | the selected session id, which the pane shows |
-| `store["terminal.reveal"]` | scroll requests, `;`-separated `[-]<session>[#shell] [offset] [row]` |
-| `thurbox.sessions` | `id`, `name`, `status`, `agent`, `detected_agent`, `branch`, `base_branch`, `attach_error` |
+| `thurbox.sessions` | `id`, `name`, `base_branch` |
 | `thurbox.diffs` | the kernel's diff of each session against its base branch |
 | `thurbox.runs` | answers to its own `run` keys, `rv:<session>:…` |
 | `thurbox.registry` | `.settings` for the values above, `.keys` for the chords shown on the border |
+| `thurbox.focus`, `thurbox.hover` | whether F7 enters or leaves, and the chip under the pointer |
+| the session column's shown state, via thurbox's `lib.panels` | which way the `◀`/`▶` toggle on the border points |
 
 Offers:
 
 | Output | Shape |
 | --- | --- |
-| Pane | `agent`, slot `center`, tabs Agent, Shell and Review |
-| Actions | `terminal.agent`, `terminal.shell`, `terminal.review`, `terminal.focus`, `terminal.reveal`, `terminal.scroll_up`, `terminal.scroll_down`, `shell.open`, `review.open` and the Review tab's `review.*` keys |
-| Keys | `F7`, `Ctrl+X`, global, run `review.open`; `F8`, `Ctrl+T`, global, run `shell.open`; `PgUp`, `PgDn` on the pane; the Review tab's keys listed above |
-| Palette | `show the review tab`, `show the agent tab`, `show the shell tab`, `focus the agent terminal`, `scroll back to the last search result` |
+| Pane | `review`, slot `center`, `slot_mode = "switch"`, an alternate to the agent pane |
+| Actions | `review.open` and the `review.*` keys listed above |
+| Keys | `F7`, global, runs `review.open`; every other key is scoped to the pane |
+| Palette | every action above |
+| Pill | **Review**, runs `review.open` |
 | Capability | `run`, for `git diff`, `git show` and `git log` in the session's worktree |
-| Commands | `send` (the notes, as Markdown, to the session's agent), `diff`, `set`, `shell`, `focus` |
+| Commands | `send` (the notes, as Markdown, to the session's agent), `diff`, `set`, `focus`, and `action` for the agent pane's `terminal.agent` and `terminal.shell` (its Agent and Shell chips) |
 
 It keeps notes, seen marks and positions in its own `state`. It writes no
-`store` key, no pill, and no file or CLI.
+`store` key, and no file or CLI.
 
 ## Develop
 
