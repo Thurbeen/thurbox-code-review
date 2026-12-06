@@ -8,8 +8,9 @@
 -- disk. The pane says so on screen rather than in this comment.
 --
 -- thurbox has no storage a mod can write notes to. Closing that is a kernel
--- change, and `KERNEL-GAPS.md` §1 has the shape. When it lands, only this file changes — the pane above it asks for
--- `notes.all(session)` and does not care where they came from.
+-- change, and `KERNEL-GAPS.md` §1 has the shape. When it lands, only this file
+-- changes — the pane above it asks for `notes.all(session)` and does not care
+-- where they came from.
 --
 -- Which is why they are worth having now rather than waiting: the workflow they
 -- serve is one sitting. You read the diff, note what you find, and send the lot

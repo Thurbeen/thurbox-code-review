@@ -309,7 +309,8 @@ with `git+file://` and checks that:
 - `Ctrl+H` / `Ctrl+L` never stop on it;
 - every action is in the palette, and `review.open` (`F7`) is the only global
   one;
-- `mod remove review` gives back the stock list.
+- `mod remove git+https://github.com/Thurbeen/thurbox-code-review` gives back
+  the stock list.
 
 `THURBOX_BIN=<dir>` names the release binaries to use.
 
