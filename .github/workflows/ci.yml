@@ -38,6 +38,13 @@ jobs:
       - run: selene .
       - run: stylua --check .
 
+  independence:
+    name: Independence
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: tests/independence.sh
+
   test:
     name: Tests
     runs-on: ubuntu-latest
