@@ -61,8 +61,8 @@ thurbox-cli mod install git+https://github.com/Thurbeen/thurbox-code-review
 
 If you deleted the bundled `mods/20_agent.lua` as the old README said, bring
 it back: `Ctrl+,` → `]` → `mods/20_agent.lua` → `r`. Notes, the four view
-settings (now under the `review` pane) and a `run` grant belong to a file, so
-they do not carry over.
+settings (now under the `review` pane) belong to a file, so they do not carry
+over.
 
 v0.1.0 installed `plugins/40_review.lua`, the same file as now: `mod update`
 is enough.
@@ -129,8 +129,8 @@ which is why the review pane declares one capability:
 capabilities = { "run" },
 ```
 
-**Untrusted, everything else still works.** `run` is simply absent until you
-grant it ([Capabilities](../README.md#capabilities)), and without it the review draws the kernel's diff —
+**Without `run`, everything else still works.** thurbox grants it on load
+([Requirements](../README.md#requirements)); where it is absent the review draws the kernel's diff —
 `t` still opens, and names the choices it cannot serve rather than hiding them.
 **Nothing is run until you open the picker**, and nothing at all for the target
 the kernel already has.
