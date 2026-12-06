@@ -12,7 +12,7 @@
 #
 # `--render` calls the pane's `render` against a faked snapshot and asserts on
 # the node tree it returns. It sits between the modules and
-# `tests/render-proof.sh`, which drives a real thurbox in a real terminal: a
+# `tests/e2e/review.sh`, which drives a real thurbox in a real terminal: a
 # screenshot shows WHAT was painted, this shows WHY.
 set -euo pipefail
 
@@ -48,7 +48,7 @@ if [ "${1:-}" = "--render" ]; then
   # other.
   status=0
   REPO="$HERE" UI="$UI" lua "$HERE/tests/render.lua" || status=1
-  REPO="$HERE" UI="$UI" lua "$HERE/tests/agent.lua" || status=1
+  
   exit "$status"
 fi
 

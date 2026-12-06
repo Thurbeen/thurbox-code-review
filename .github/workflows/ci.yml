@@ -12,7 +12,7 @@ on:
 # and the `ui/` tree it loads have to be the same version: the tests load that
 # tag's real `lib.widgets`, and `thurbox.*` is a contract that moves.
 env:
-  THURBOX_TAG: v3.24.0
+  THURBOX_TAG: v3.38.0
 
 jobs:
   lint:
@@ -67,45 +67,25 @@ jobs:
       - name: The pane's own node tree
         run: THURBOX_REPO=.thurbox tests/run.sh --render
 
-  loads:
-    name: Interface loads
+  e2e:
+    name: End to end
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          # Installed the way the README says, and the checkout's directory is
-          # named after the repository — which is the name the pane requires its
-          # modules by.
-          path: thurbox-code-review
-      - name: Fetch thurbox-cli from the release
+      - name: Install tmux
         run: |
-          curl -sSfL -o thurbox.tar.gz \
-            "https://github.com/Thurbeen/thurbox/releases/download/${THURBOX_TAG}/thurbox-${THURBOX_TAG}-x86_64-unknown-linux-musl.tar.gz"
-          tar xzf thurbox.tar.gz thurbox-cli
-      - name: Install and load it
-        # HOME and XDG pointed at the workspace so nothing real is read or
-        # written. `install` seeds the stock interface, clones the pane beside it
-        # and records it; the bundled agent pane is deleted, as the README's
-        # install step says; `check` loads the result as the TUI would.
-        env:
-          HOME: ${{ github.workspace }}/home
-          XDG_CONFIG_HOME: ${{ github.workspace }}/home/.config
-          XDG_DATA_HOME: ${{ github.workspace }}/home/.local/share
+          sudo apt-get update -q
+          sudo apt-get install -yq tmux
+      - name: Fetch thurbox, fleet and runtime-mux
         run: |
-          mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
-          ./thurbox-cli mod install "git+file://$GITHUB_WORKSPACE/thurbox-code-review"
-          rm "$XDG_CONFIG_HOME/thurbox/ui/mods/20_agent.lua"
-          ./thurbox-cli mod check --text
-          ./thurbox-cli mod check --json > check.json
-      - name: One agent pane, and no review pane beside it
-        # The review is a tab of the agent pane, so the loaded set has exactly one
-        # `agent` and no `review`: nothing else occupies the centre, which is what
-        # keeps Ctrl+H / Ctrl+L from stopping on a review nobody can see. No
-        # warnings either — a second `center` occupant is one — except the one
-        # `mod check` gives every installed pane that has an `on_click`.
-        run: |
-          jq . check.json
-          jq -e '.ok' check.json
-          jq -e '[.loaded[] | select(. == "agent")] | length == 1' check.json
-          jq -e '[.loaded[] | select(. == "review")] | length == 0' check.json
-          jq -e '[.warnings[] | select(.handler != "on_click")] | length == 0' check.json
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP/bin"
+          archive="thurbox-${THURBOX_TAG}-x86_64-unknown-linux-musl.tar.gz"
+          base="https://github.com/Thurbeen/thurbox/releases/download/${THURBOX_TAG}"
+          curl -sSfL -o "$archive" "$base/$archive"
+          curl -sSfL -o sums.txt "$base/thurbox-${THURBOX_TAG#v}-sha256sums.txt"
+          grep "  $archive\$" sums.txt | sha256sum -c -
+          tar xzf "$archive" thurbox thurbox-cli fleet runtime-mux
+          ./thurbox-cli version --json
+      - name: Install alone, F7 in and out, palette, remove back to stock
+        run: THURBOX_BIN="$RUNNER_TEMP/bin" tests/e2e/review.sh
