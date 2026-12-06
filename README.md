@@ -99,6 +99,42 @@ Then restore thurbox's own agent pane: `Ctrl+,` → `]` → select
   commit. Without it, `t` lists those targets as needing trust.
 - `git` on the machine.
 
+## Interface
+
+The mod knows no other mod. Its one pane replaces thurbox's bundled agent pane,
+`mods/20_agent.lua`, under the same name `agent` in the `center` slot. This is
+everything it reads and offers, for anyone wiring it to something else.
+
+Reads:
+
+| Input | Shape |
+| --- | --- |
+| Setting `agent.review_side` | boolean, default `false` |
+| Setting `agent.review_syntax` | boolean, default `true` |
+| Setting `agent.review_wrap` | boolean, default `false` |
+| Setting `agent.review_files` | boolean, default `true` |
+| `[features]` `shell_pane`, `code_review` | booleans in thurbox's config, default `true` |
+| `store.selected` | the selected session id, which the pane shows |
+| `store["terminal.reveal"]` | scroll requests, `;`-separated `[-]<session>[#shell] [offset] [row]` |
+| `thurbox.sessions` | `id`, `name`, `status`, `agent`, `detected_agent`, `branch`, `base_branch`, `attach_error` |
+| `thurbox.diffs` | the kernel's diff of each session against its base branch |
+| `thurbox.runs` | answers to its own `run` keys, `rv:<session>:…` |
+| `thurbox.registry` | `.settings` for the values above, `.keys` for the chords shown on the border |
+
+Offers:
+
+| Output | Shape |
+| --- | --- |
+| Pane | `agent`, slot `center`, tabs Agent, Shell and Review |
+| Actions | `terminal.agent`, `terminal.shell`, `terminal.review`, `terminal.focus`, `terminal.reveal`, `terminal.scroll_up`, `terminal.scroll_down`, `shell.open`, `review.open` and the Review tab's `review.*` keys |
+| Keys | `F7`, `Ctrl+X`, global, run `review.open`; `F8`, `Ctrl+T`, global, run `shell.open`; `PgUp`, `PgDn` on the pane; the Review tab's keys listed above |
+| Palette | `show the review tab`, `show the agent tab`, `show the shell tab`, `focus the agent terminal`, `scroll back to the last search result` |
+| Capability | `run`, for `git diff`, `git show` and `git log` in the session's worktree |
+| Commands | `send` (the notes, as Markdown, to the session's agent), `diff`, `set`, `shell`, `focus` |
+
+It keeps notes, seen marks and positions in its own `state`. It writes no
+`store` key, no pill, and no file or CLI.
+
 ## Develop
 
 ```sh

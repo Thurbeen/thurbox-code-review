@@ -18,6 +18,7 @@ gate:
     fix: stylua .
   - name: test
     run:
+      - tests/independence.sh
       - tests/run.sh
       - tests/run.sh --render
     instructions: >-
