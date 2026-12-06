@@ -30,10 +30,8 @@
 --
 -- ── What is missing, and why it is missing rather than faked ────────────────
 --
--- Comments and review marks have storage in the kernel (`storage::review`,
--- `review_comments` / `review_marks`, schema v38) that survived the deletion of
--- v1's UI. None of it is published to Lua and there is no command to write one,
--- so notes live in `state` and last until thurbox quits. `KERNEL-GAPS.md` at the
+-- thurbox has no review storage a mod can reach and no command to write one, so
+-- notes live in `state` and last until thurbox quits. `KERNEL-GAPS.md` at the
 -- repository root states the exact read and command that would close it.
 
 local theme = require("lib.theme")

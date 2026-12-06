@@ -7,10 +7,8 @@
 -- the kernel holds in memory for the life of the process and never writes to
 -- disk. The pane says so on screen rather than in this comment.
 --
--- v1 persisted these in SQLite (`review_comments`, schema v38), and that storage
--- is still in the kernel, unused: it is not published to Lua and no command
--- writes it. Closing that is a kernel change, and `KERNEL-GAPS.md` §1 has the
--- shape. When it lands, only this file changes — the pane above it asks for
+-- thurbox has no storage a mod can write notes to. Closing that is a kernel
+-- change, and `KERNEL-GAPS.md` §1 has the shape. When it lands, only this file changes — the pane above it asks for
 -- `notes.all(session)` and does not care where they came from.
 --
 -- Which is why they are worth having now rather than waiting: the workflow they
