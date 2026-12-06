@@ -477,7 +477,7 @@ function M.entry(session, target, kernel, refresh)
     return kernel
   end
   if not run then
-    return failed("this target is built by running git — trust the mod in settings")
+    return failed("this target is built by running git, and the run capability is not granted")
   end
 
   local id = session.id

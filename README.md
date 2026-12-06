@@ -91,7 +91,7 @@ thurbox is then as it shipped: the agent pane was never touched.
 - Capability `run`, to run `git` for the two targets thurbox does not compute:
   the uncommitted changes of a session that has a base branch, and a single
   commit. thurbox grants it on load. Without it, `t` lists those targets as
-  needing trust.
+  needing `run`.
 - `git` on the machine.
 
 ## Interface

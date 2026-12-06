@@ -871,7 +871,7 @@ local function choice_line(choice, session, width, current, commits)
     -- spot; saying so costs one word.
     note = "  merge"
   elseif choice.needs_trust then
-    note = "  needs trust"
+    note = "  needs run"
   elseif target.kernel_serves(session, choice.target) then
     note = "  ready"
   end
@@ -934,7 +934,7 @@ local function target_picker(session, opts)
   if commits.state == "pending" then
     say(spinner(opts.elapsed) .. " listing commits…", { fg = theme.muted })
   elseif commits.state == "denied" then
-    say("commits need trust: settings → Interface → t", { fg = theme.hint })
+    say("listing commits needs the run capability", { fg = theme.hint })
   elseif commits.state == "failed" then
     say(commits.error or "could not list commits", { fg = theme.bad })
   elseif commits.truncated then

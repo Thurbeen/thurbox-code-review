@@ -1368,7 +1368,9 @@ do
   -- what you were already looking at.
   has("the target in force is marked", shown, "● main..HEAD")
   hasnt("and it is not the other one", shown, "● uncommitted")
-  has("the rest needs trust", shown, "needs trust")
+  has("the rest needs run", shown, "needs run")
+  hasnt("and names no trust step thurbox lacks", shown, "trust")
+  has("commits say what they need", shown, "listing commits needs the run capability")
 
   -- `t` opens ON the row in force, so `t ↵` changes nothing — which is what
   -- makes `t` safe to press just to find out what you are looking at.

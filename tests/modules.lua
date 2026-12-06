@@ -996,5 +996,23 @@ do
   )
 end
 
+print("== without run, a git target says what it needs ==")
+do
+  local saved = _G.run
+  _G.run = nil
+  local entry = target.entry(
+    { id = "s1", base_branch = "main" },
+    { kind = "commit", sha = "abc" },
+    nil
+  )
+  _G.run = saved
+  eq("it fails", entry and entry.state, "failed")
+  has_text(
+    "naming the capability",
+    entry and entry.error or "",
+    "the run capability is not granted"
+  )
+end
+
 print(string.format("\n%d checks, %d failures", count, failures))
 os.exit(failures == 0 and 0 or 1)
