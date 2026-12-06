@@ -22,12 +22,13 @@ thurbox-cli mod check
 ```
 
 The `rm` deletes the bundled agent pane, which `install` leaves in place.
-`mod check` must list `agent` once, not `agent, agent`.
+`mod check` must list `agent` once, not `agent, agent`. No upgrade of thurbox
+puts the bundled pane back.
 `thurbox-cli mod update` fetches a newer version.
 
-The pane declares `run`, to run `git`. thurbox 3.38 grants it on load. thurbox
-3.24 grants it only when you trust the file: `Ctrl+,` → `]` → select
-`thurbox-code-review/plugins/20_agent.lua` → `t`.
+The pane declares `run`, to run `git`. thurbox 3.33.0 and later grant it on
+load. Before 3.33.0, trust the file: `Ctrl+,` → `]` → select
+`thurbox-code-review/plugins/20_agent.lua` → press `t` twice.
 
 ## Keys and palette actions
 
@@ -62,7 +63,7 @@ Palette actions (`Ctrl+P`): `show the review tab`, `show the agent tab`,
 search result`.
 
 Mouse: click a tab on the border to show it, click a line, a file in the list
-or a choice in the `t` picker to go to it, and scroll the wheel over the diff
+or a choice in the `t` picker to pick it, and scroll the wheel over the diff
 or the file list.
 
 Notes and seen marks survive an `F10` reload, not a restart of thurbox.
@@ -88,7 +89,7 @@ thurbox-cli mod remove git+https://github.com/Thurbeen/thurbox-code-review
 ```
 
 Then restore thurbox's own agent pane: `Ctrl+,` → `]` → select
-`mods/20_agent.lua` → `r`.
+`20_agent.lua` (shown as deleted) → `r`.
 
 ## Requirements
 
