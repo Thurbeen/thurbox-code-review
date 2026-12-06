@@ -15,8 +15,8 @@ That has three consequences, and the install steps below deal with each:
 
 - **It replaces the bundled agent pane.** Both are named `agent` and both occupy
   the `center` slot, and `mod install` does not remove the bundled one.
-- **It cannot be combined with another agent pane fork**, such as the one
-  thurbox-files ships. Two forks is the same problem as two agent panes.
+- **It cannot be combined with another agent pane fork**, such as one another
+  mod ships. Two forks is the same problem as two agent panes.
 - **The `run` grant is made to the agent pane's file**, since the review is part
   of that pane now.
 
@@ -85,7 +85,7 @@ again).
   `[features]` turns the tab off, the way `shell_pane = false` turns off Shell.
 
 **Two agent panes are enabled.** This happens with the bundled pane, or with
-another fork such as thurbox-files' `20_agent.lua`. Both load; the first in load
+another mod's fork of `20_agent.lua`. Both load; the first in load
 order is drawn, and `mod check` warns that the other `shares the "center"
 slot and is not the one shown by default`. In a test with each pair, this pane
 was the one drawn, and it misbehaves in the same way: `Ctrl+L` stops on the
