@@ -58,7 +58,7 @@ the agent's terminal never loses a letter. `Ctrl+P` lists every action, and
 | `Esc` | close the search, picker or note, or go back to where you were |
 
 The **Review** pill in the action band opens it too. `Ctrl+H` / `Ctrl+L` walk
-columns as before and never stop on the review.
+columns and never stop on the review.
 
 Mouse: click the `Agent` or `Shell` chip to go back to that view, click a
 line, a file in the list or a choice in the `t` picker to pick it, and scroll
@@ -80,7 +80,7 @@ Under the review pane in `Ctrl+,`:
 ## Remove
 
 ```sh
-thurbox-cli mod remove review
+thurbox-cli mod remove git+https://github.com/Thurbeen/thurbox-code-review
 ```
 
 thurbox is then as it shipped: the agent pane was never touched.
@@ -137,6 +137,7 @@ It keeps notes, seen marks and positions in its own `state`. It writes no
 ```sh
 selene .
 stylua --check .
+tests/independence.sh
 THURBOX_REPO=<thurbox v3.38.0 ui/ tree> tests/run.sh
 THURBOX_REPO=<thurbox v3.38.0 ui/ tree> tests/run.sh --render
 tests/e2e/review.sh
