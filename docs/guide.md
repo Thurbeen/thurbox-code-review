@@ -21,12 +21,13 @@ action band, or `Ctrl+P`. `Ctrl+H` / `Ctrl+L` stop once on the slot, on the
 agent, and never on the review. `F7` and `Esc` in the review go back to the
 pane you came from.
 
-The review's top border carries the same chips as the agent pane's, so it
-reads as a third tab:
+The review's top border carries the same toggle and chips as the agent pane's,
+in the same columns, so it reads as a third tab. When the pane is narrow it
+drops the key hints first, then Shell, and always keeps Review:
 
 ```text
 agent   ┏ ◀ F9 ━ Agent ━ Shell · F8 ━━━━━━━━━━━━━━━━ ▸ weather (claude) [feat/x] [Idle] ┓
-review  ┏━ Agent ━ Shell ━ Review · F7 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▸ main..HEAD ┓
+review  ┏ ◀ F9 ━ Agent ━ Shell · F8 ━ Review · F7 ━━━━━━━━━━━━━━━━━━━━━━━ ▸ main..HEAD ┓
 ```
 
 `Agent` and `Shell` there run the agent pane's own `terminal.agent` and
@@ -109,8 +110,8 @@ other pane and a chord that means two different things depending on where you
 are standing is worse than one spelled differently here. Marking is `m`.
 
 `v`, `w`, `f` and the syntax switch are the **same** four settings you see in
-`Ctrl+,`, under the review pane as `review_side`, `review_wrap`,
-`review_files` and `review_syntax` — the key writes the setting rather than
+`Ctrl+,`, under the review pane as `side`, `wrap`,
+`files` and `syntax` — the key writes the setting rather than
 shadowing it, so the modal always shows what the keys did and resetting it there
 works.
 
@@ -356,7 +357,8 @@ worktree has an uncommitted change. It installs a commit of the working copy
 with `git+file://` and checks: `mod check` loads `agent` once and `review` once
 with no chord or slot warning; the bundled agent pane is untouched; `F7` opens
 the review and `F7` and `Esc` leave it; `Ctrl+H` / `Ctrl+L` never stop on it;
-every action is listed for the palette and `F7` is the only global chord; and
+every action is listed for the palette and `review.open` (`F7`) is the only
+global one; and
 `mod remove review` gives back the stock list. `THURBOX_BIN=<dir>` names the
 release binaries to use.
 
@@ -370,6 +372,10 @@ Three layers, because each catches what the one below cannot:
 - **`tests/e2e/review.sh`** is where the things only a real kernel decides are
   asserted: focus, the ring, the registry and install.
 
-The demo is a release asset, never a file in git. `demo/record.sh` records it
-with vhs from the working copy in the same sandbox, into the git-ignored
-`.demo/`.
+The demo is a release asset, never a file in git. `demo/record.sh` installs
+the working copy (or `SRC=<checkout>`) in the same sandbox, drives thurbox
+with tmux keys (vhs cannot send `F7`), captures the pane with its colours each
+tick into an asciicast, and renders `demo.gif`, `demo.mp4` and a PNG still of
+each step with agg and ffmpeg into the git-ignored `.demo/`. The README links
+the latest release's `demo.gif` and `demo.mp4`, so each release must carry
+both.

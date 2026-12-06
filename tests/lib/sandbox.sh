@@ -83,7 +83,7 @@ interface_dir() {
 snapshot_working_copy() {
   local into="$1"
   mkdir -p "$into"
-  (cd "$HERE" && git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t "$into")
+  (cd "$HERE" && git ls-files -co --exclude-standard -z | tar --null -T - -cf -) | tar -xf - -C "$into"
   git -C "$into" init -q -b main
   git -C "$into" -c user.email=e2e@thurbox -c user.name=e2e add -A
   git -C "$into" -c user.email=e2e@thurbox -c user.name=e2e commit -q -m snapshot

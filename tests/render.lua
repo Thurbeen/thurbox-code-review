@@ -171,7 +171,7 @@ local SESSION = { id = "s1", name = "demo", base_branch = "main", branch = "demo
 
 --- Which pane the snapshot says holds focus. The pane reads it to decide
 --- whether its own key is an enter or a leave.
-local focused_pane = "agent"
+local focused_pane = "review"
 
 local function snapshot(diff)
   _G.thurbox = {
@@ -1015,7 +1015,17 @@ do
   eq("a send shows the agent tab", seen[1] and seen[1].action, "terminal.agent")
   eq("and focuses the agent pane", seen[2] and seen[2].text, "agent")
 
+  clear_commands()
   focused_pane = "agent"
+  snapshot(ready(2, 3))
+  pane.on_action("review.close")
+  eq("esc run from the palette elsewhere does nothing", #focus_commands(), 0)
+  pane.on_action("review.next")
+  seen = focus_commands()
+  eq("a review action run from elsewhere shows the review", seen[1] and seen[1].text, "review")
+  eq("without toggling it away", seen[1] and seen[1].toggle, nil)
+
+  focused_pane = "review"
   diff.forget("s1")
 end
 
@@ -1042,13 +1052,16 @@ do
   local narrow = {}
   for _, run in
     ipairs(
-      (render({ width = 22, height = 20, focused = true, elapsed = 0 }).frame.overlay or {}).top_left
+      (render({ width = 26, height = 20, focused = true, elapsed = 0 }).frame.overlay or {}).top_left
         or {}
     )
   do
     narrow[#narrow + 1] = run.text
   end
-  hasnt("a narrow pane drops the chips that do not fit", table.concat(narrow), "Review")
+  local squeezed = table.concat(narrow)
+  has("a narrow pane keeps the Review chip", squeezed, "Review")
+  hasnt("it drops the keys first", squeezed, "F7")
+  hasnt("then the Shell chip", squeezed, "Shell")
 
   thurbox.registry.keys[#thurbox.registry.keys + 1] =
     { action = "shell.open", key = "f8", mod = "agent" }
@@ -1898,6 +1911,19 @@ do
   }
   store_backing.selected = nil
   has("with no session, the review says so", joined(render()), "No session selected")
+  focused_pane = "review"
+  _G.thurbox.focus = "review"
+  for index = #commands, 1, -1 do
+    commands[index] = nil
+  end
+  pane.on_action("review.close")
+  local left = false
+  for _, entry in ipairs(commands) do
+    if entry.kind == "focus" and entry.args.toggle then
+      left = true
+    end
+  end
+  check("and esc still leaves it", left)
 end
 
 print(string.format("\n%d checks, %d failures", count, failures))

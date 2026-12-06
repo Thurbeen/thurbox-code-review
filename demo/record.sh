@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-#
-# Records demo.gif, demo.mp4 and a PNG still of each step from the working copy,
-# in the e2e sandbox. They are release assets and are never committed.
-#
-# thurbox runs in a private tmux server, driven with tmux keys (F7 is an F-key,
-# which vhs cannot send). Each tick the pane is captured with its colours into
-# an asciicast, which agg renders.
-#
-#   demo/record.sh [out-dir]          # default: .demo/
-#   SRC=<checkout> demo/record.sh     # record another checkout of this mod
-#   THURBOX_BIN=/dir/with/release/binaries demo/record.sh
 set -euo pipefail
 
 OUT="$(mkdir -p "${1:-$(dirname "$0")/../.demo}" && cd "${1:-$(dirname "$0")/../.demo}" && pwd)"

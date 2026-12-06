@@ -28,19 +28,45 @@ local function shortcut_for(action)
   return first and ui.short_chord(first)
 end
 
-local function labelled(name, action)
-  local key = shortcut_for(action)
-  return key and (name .. " · " .. key) or name
-end
-
 local function chip_specs()
   local specs = {
-    { label = "Agent", role = "action:terminal.agent" },
+    { name = "Agent", role = "action:terminal.agent" },
   }
   if mod_settings.feature("shell_pane", true) ~= false then
-    specs[#specs + 1] = { label = labelled("Shell", "shell.open"), role = "action:terminal.shell" }
+    specs[#specs + 1] =
+      { name = "Shell", key = shortcut_for("shell.open"), role = "action:terminal.shell" }
   end
-  specs[#specs + 1] = { label = labelled("Review", OPEN), active = true }
+  specs[#specs + 1] = { name = "Review", key = shortcut_for(OPEN), active = true }
+  return specs
+end
+
+local function chip_text(spec)
+  return " " .. (spec.key and (spec.name .. " · " .. spec.key) or spec.name) .. " "
+end
+
+local function chips_width(specs)
+  local total = #specs - 1
+  for _, spec in ipairs(specs) do
+    total = total + widgets.len(chip_text(spec))
+  end
+  return total
+end
+
+local function fit_chips(specs, usable)
+  if chips_width(specs) <= usable then
+    return specs
+  end
+  for _, spec in ipairs(specs) do
+    spec.key = nil
+  end
+  for index, spec in ipairs(specs) do
+    if chips_width(specs) <= usable then
+      break
+    end
+    if spec.name == "Shell" then
+      table.remove(specs, index)
+    end
+  end
   return specs
 end
 
@@ -61,21 +87,26 @@ local function panel_toggle(width)
   end
   local chevron = panels.shown("sessions") and "◀" or "▶"
   local key = width >= COLLAPSE_HINT_MIN_WIDTH and shortcut_for(TOGGLE_PANEL) or nil
-  return key and (" " .. chevron .. " " .. key .. " ") or (" " .. chevron .. " ")
+  return " " .. chevron .. " ", key and (key .. " ")
 end
 
 local function tab_strip(width, border, rule)
   local runs, cursor = {}, 1
-  local toggle = panel_toggle(width)
-  if toggle then
+  local chevron, hint = panel_toggle(width)
+  if chevron then
     local role = "action:" .. TOGGLE_PANEL
     local band = hover.role(role) and theme.role("selection_bg") or nil
-    runs[#runs + 1] = { text = toggle, style = { fg = theme.accent, bg = band }, role = role }
-    cursor = 1 + widgets.len(toggle)
+    runs[#runs + 1] = { text = chevron, style = { fg = theme.accent, bg = band }, role = role }
+    cursor = 1 + widgets.len(chevron)
+    if hint then
+      runs[#runs + 1] = { text = hint, style = { fg = theme.muted, bg = band }, role = role }
+      cursor = cursor + widgets.len(hint)
+    end
   end
-  local x = toggle and cursor + 1 or 1
-  for index, spec in ipairs(chip_specs()) do
-    local text = " " .. spec.label .. " "
+  local x = chevron and cursor + 1 or 1
+  local specs = fit_chips(chip_specs(), math.max(0, (width - 1) - x))
+  for index, spec in ipairs(specs) do
+    local text = chip_text(spec)
     x = x + (index > 1 and 1 or 0)
     if x + widgets.len(text) > width - 1 then
       break
@@ -185,6 +216,12 @@ local pane = {
       end
       return true
     end
+    if thurbox.focus ~= NAME then
+      if action == "review.close" then
+        return true
+      end
+      enter()
+    end
     return review.on_action(action, function()
       if action == "review.send" then
         show_agent()
@@ -195,13 +232,8 @@ local pane = {
   end,
 }
 
-local listed = { [OPEN] = true }
 for _, binding in ipairs(review.KEYS) do
   pane.keys[#pane.keys + 1] = binding
-  if not listed[binding.action] then
-    listed[binding.action] = true
-    pane.commands[#pane.commands + 1] = { action = binding.action, desc = binding.desc }
-  end
 end
 
 return pane

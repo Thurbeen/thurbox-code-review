@@ -33,10 +33,8 @@
 -- Comments and review marks have storage in the kernel (`storage::review`,
 -- `review_comments` / `review_marks`, schema v38) that survived the deletion of
 -- v1's UI. None of it is published to Lua and there is no command to write one,
--- so this pane CANNOT persist a comment. It says so, once, rather than keeping
--- comments in `state` where they would look persistent and vanish on the next
--- upgrade. `KERNEL-GAPS.md` at the repository root states the exact read and command
--- that would close it.
+-- so notes live in `state` and last until thurbox quits. `KERNEL-GAPS.md` at the
+-- repository root states the exact read and command that would close it.
 
 local theme = require("lib.theme")
 local widgets = require("lib.widgets")
@@ -51,8 +49,6 @@ local syntax = require("thurbox-code-review.lib.syntax")
 local target = require("thurbox-code-review.lib.target")
 
 local NAME = "review"
-
-local SETTING_PREFIX = "review_"
 
 --- Columns the changed-files list asks for, and the width below which the pane
 --- stops offering it at all. Below `FILES_MIN_PANE` there is not room for a diff
@@ -358,7 +354,7 @@ end
 local function toggle_value(id, declared)
   local registry = (thurbox and thurbox.registry and thurbox.registry.settings) or {}
   for _, entry in ipairs(registry) do
-    if entry.mod == NAME and entry.id == SETTING_PREFIX .. id then
+    if entry.mod == NAME and entry.id == id then
       if entry.value ~= nil then
         return entry.value == true
       end
@@ -371,7 +367,7 @@ end
 --- Flip a declared setting, and say what it will become.
 local function set_toggle(id, declared)
   local now = not toggle_value(id, declared)
-  command("set", { text = NAME .. "." .. SETTING_PREFIX .. id, flag = now })
+  command("set", { text = NAME .. "." .. id, flag = now })
   return now
 end
 
@@ -520,8 +516,7 @@ end
 --- The title is runs — the range's badge, then the counts — and it loses from
 --- the right: the counts go first, then the badge's tail. The badge is cut
 --- rather than dropped, so a narrow pane keeps the ` ▸ ` that says it has the
---- keys, as the Agent tab's title does. The strip is the way between tabs; the
---- title is only a report.
+--- keys. The strip is the way between views; the title is only a report.
 local function fit_title(runs, width, reserved)
   local available = math.max(0, width - 2 - reserved - 1)
   local function measure()
@@ -1246,22 +1241,22 @@ review.CAPABILITIES = { "run" }
 
 review.SETTINGS = {
   {
-    id = SETTING_PREFIX .. "side",
+    id = "side",
     desc = "Review: start with the diff side by side rather than unified",
     default = false,
   },
   {
-    id = SETTING_PREFIX .. "syntax",
+    id = "syntax",
     desc = "Review: colour the code, not only the change",
     default = true,
   },
   {
-    id = SETTING_PREFIX .. "wrap",
+    id = "wrap",
     desc = "Review: start with long diff lines soft-wrapped",
     default = false,
   },
   {
-    id = SETTING_PREFIX .. "files",
+    id = "files",
     desc = "Review: show the changed-files list beside the diff",
     default = true,
   },
@@ -1342,7 +1337,6 @@ function review.render(ctx, chrome)
     return body
   end
 
-  -- The pane asks only with a session selected; drawn rather than thrown, if not.
   if not session then
     return frame({
       body = centred({
@@ -1373,8 +1367,6 @@ function review.render(ctx, chrome)
   -- picker, and a header that kept saying `main..HEAD` over one commit's diff
   -- would be the pane lying about the only thing it exists to show.
   local range = target.label(here, session, target.known_commits(session))
-  -- The title's badge is the range, as the session is on the Agent tab: marked
-  -- and filled while the pane has the keys, plain while it does not.
   local badge = { text = focus.label(range, level), style = focus.title_style(level) }
   local range_runs = { badge }
 
@@ -1849,7 +1841,10 @@ end
 function review.on_action(action, leave)
   local session = selected()
   if not session then
-    return action ~= "review.close"
+    if action == "review.close" then
+      leave()
+    end
+    return true
   end
   local id = session.id
 
@@ -1990,10 +1985,6 @@ function review.on_action(action, leave)
       close_find(id)
       return true
     end
-    -- The same destination as the key that opened it. Closing a review means
-    -- the centre showing its main pane again — v1's behaviour, and what the
-    -- open key now does; an `Esc` that went somewhere else would make the two
-    -- ways out of this pane disagree.
     leave()
     return true
   end

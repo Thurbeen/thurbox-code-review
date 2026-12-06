@@ -1,17 +1,4 @@
 #!/usr/bin/env bash
-#
-# Acceptance: installing the mod is the only step. It adds a `review` pane beside
-# thurbox's own agent pane, with no second `agent` and no shared chord; F7 opens
-# the review of the selected session and leaves it; every action is in the
-# palette; `mod remove review` gives back the stock interface.
-#
-# A real `fleet` with `runtime-mux` and a real `thurbox` in a private tmux
-# server, all under a throwaway HOME. The mod is the working copy, committed
-# into a scratch repository and installed from it with `git+file://`.
-#
-#   tests/e2e/review.sh
-#   THURBOX_BIN=/dir/with/release/binaries tests/e2e/review.sh
-#   KEEP=1 tests/e2e/review.sh
 set -euo pipefail
 
 # shellcheck source=tests/lib/sandbox.sh
@@ -55,7 +42,7 @@ send F7
 wait_focus review "F7 from the agent pane did not focus the review"
 wait_for 'greeting\.txt' "the review does not show the changed file" 100
 wait_for 'two, changed' "the review does not show the change" 100
-capture | grep -q 'Agent' || die "the review's border has no way back to the agent"
+capture | grep -q 'Agent.*Shell.*Review · F7' || die "the review's border has no Agent, Shell and Review chips"
 send Escape
 wait_focus agent "esc in the review did not return to the agent pane"
 send F7
@@ -96,6 +83,8 @@ for name, chord in {
     assert chord in (ours[name].get("chords") or []), f"{name} is not bound to {chord}: {ours[name]}"
     assert ours[name].get("description"), f"{name} has no description"
 assert "ctrl+x" not in (ours["review.open"].get("chords") or []), "ctrl+x is still bound"
+globals_ = sorted(n for n, a in ours.items() if a.get("scope") == "global")
+assert globals_ == ["review.open"], f"global review actions: {globals_}"
 agent = [a for a in rows if a.get("owner") == "agent" and a["name"].startswith("review.")]
 assert not agent, f"the agent pane still declares review actions: {agent}"
 PY
