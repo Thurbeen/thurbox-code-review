@@ -48,6 +48,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 capture() { tmux -L "$SOCKET" capture-pane -p -t "$WINDOW"; }
+capture_colour() { tmux -L "$SOCKET" capture-pane -p -e -t "$WINDOW"; }
 send() { tmux -L "$SOCKET" send-keys -t "$WINDOW" "$@"; }
 ui_state() { thurbox-cli ui state --json; }
 focused() { ui_state | python3 -c 'import json, sys; print(json.load(sys.stdin).get("focused_pane") or "")'; }

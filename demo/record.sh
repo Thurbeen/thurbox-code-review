@@ -1,21 +1,29 @@
 #!/usr/bin/env bash
 #
-# Records demo.gif and demo.mp4 from the working copy, in the e2e sandbox.
-# They are release assets and are never committed.
+# Records demo.gif, demo.mp4 and a PNG still of each step from the working copy,
+# in the e2e sandbox. They are release assets and are never committed.
+#
+# thurbox runs in a private tmux server, driven with tmux keys (F7 is an F-key,
+# which vhs cannot send). Each tick the pane is captured with its colours into
+# an asciicast, which agg renders.
 #
 #   demo/record.sh [out-dir]          # default: .demo/
+#   SRC=<checkout> demo/record.sh     # record another checkout of this mod
 #   THURBOX_BIN=/dir/with/release/binaries demo/record.sh
 set -euo pipefail
 
 OUT="$(mkdir -p "${1:-$(dirname "$0")/../.demo}" && cd "${1:-$(dirname "$0")/../.demo}" && pwd)"
-command -v vhs >/dev/null || { echo "vhs not found" >&2; exit 1; }
+for tool in agg ffmpeg; do
+  command -v "$tool" >/dev/null || { echo "$tool not found" >&2; exit 1; }
+done
 
 # shellcheck source=tests/lib/sandbox.sh
 . "$(dirname "$0")/../tests/lib/sandbox.sh"
+HERE="${SRC:-$HERE}"
 
 snapshot_working_copy "$ROOT/thurbox-code-review"
 thurbox-cli mod install "git+file://$ROOT/thurbox-code-review" >/dev/null || die "mod install failed"
-thurbox-cli mod check --json >/dev/null || die "mod check failed"
+thurbox-cli mod check --text >"$OUT/mod-check.txt" 2>&1 || die "mod check failed"
 
 start_fleet
 REPO="$ROOT/repos/weather-cli"
@@ -46,49 +54,72 @@ PY
 printf '%s\n' '# weather-cli' '' 'forecast <city> [--units imperial]' >"$REPO/README.md"
 session weather-cli "$REPO" "$(stub_agent idle)"
 
-cat >"$ROOT/demo.tape" <<TAPE
-Output "$OUT/demo.gif"
-Output "$OUT/demo.mp4"
-Set Shell "bash"
-Set FontSize 16
-Set Width 1400
-Set Height 760
-Set Padding 12
-Set Framerate 12
-Set Theme "Catppuccin Mocha"
+COLS=130 ROWS=36 launch
+wait_for 'weather-cli' "thurbox drew no session" 150
+focus_agent
+sleep 2
 
-Hide
-Type "exec env PATH='$PATH' '$THURBOX'"
-Enter
-Sleep 6s
-Show
-Sleep 2s
-F7
-Sleep 3s
-Type "j"
-Sleep 600ms
-Type "j"
-Sleep 600ms
-Type "j"
-Sleep 1s
-Type "v"
-Sleep 3s
-Type "v"
-Sleep 1s
-Type "c"
-Sleep 800ms
-Type "keep one decimal in the CLI output too"
-Sleep 800ms
-Enter
-Sleep 2s
-Tab
-Sleep 2s
-Type "m"
-Sleep 2s
-Escape
-Sleep 2s
-F7
-Sleep 3s
-TAPE
-vhs "$ROOT/demo.tape"
-echo "demo: $OUT/demo.gif $OUT/demo.mp4"
+CAST="$ROOT/demo.cast"
+printf '{"version": 2, "width": 130, "height": 36}\n' >"$CAST"
+START="$(python3 -c 'import time; print(time.time())')"
+frame() {
+  capture_colour | python3 -c '
+import json, sys, time
+at = time.time() - float(sys.argv[1])
+screen = sys.stdin.read().rstrip("\n").replace("\n", "\r\n")
+print(json.dumps([round(at, 3), "o", "\x1b[H\x1b[2J" + screen]))
+' "$START" >>"$CAST"
+}
+hold() {
+  local seconds="$1"
+  for _ in $(seq "$(python3 -c 'import sys; print(int(float(sys.argv[1]) * 5))' "$seconds")"); do
+    frame
+    sleep 0.2
+  done
+}
+still() {
+  frame
+  local cast="$ROOT/still.cast"
+  head -1 "$CAST" >"$cast"
+  tail -1 "$CAST" | python3 -c 'import json, sys; f = json.loads(sys.stdin.read()); f[0] = 0; print(json.dumps(f))' >>"$cast"
+  agg --font-size 16 --theme monokai --last-frame-duration 1 "$cast" "$ROOT/still.gif" >/dev/null 2>&1
+  ffmpeg -loglevel error -y -i "$ROOT/still.gif" -frames:v 1 "$OUT/$1.png"
+}
+
+hold 2
+still 1-agent
+send F7
+hold 3
+still 2-review
+send j
+hold 0.6
+send j
+hold 0.6
+send j
+hold 1
+send v
+hold 3
+still 3-side-by-side
+send v
+hold 1
+send c
+hold 1
+send -l "keep one decimal in the CLI output too"
+hold 1.5
+send Enter
+hold 2
+still 4-note
+send Tab
+hold 1.5
+send m
+hold 2
+send Escape
+hold 2
+still 5-back
+send F7
+hold 3
+
+agg --font-size 16 --theme monokai "$CAST" "$OUT/demo.gif" >/dev/null 2>&1
+ffmpeg -loglevel error -y -i "$OUT/demo.gif" -movflags +faststart -pix_fmt yuv420p \
+  -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" "$OUT/demo.mp4"
+echo "demo: $OUT/demo.gif $OUT/demo.mp4 and stills in $OUT"
