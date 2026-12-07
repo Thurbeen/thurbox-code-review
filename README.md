@@ -138,6 +138,7 @@ It keeps notes, seen marks and positions in its own `state`. It writes no
 selene .
 stylua --check .
 tests/independence.sh
+tests/media.sh
 THURBOX_REPO=<thurbox v3.38.0 ui/ tree> tests/run.sh
 THURBOX_REPO=<thurbox v3.38.0 ui/ tree> tests/run.sh --render
 tests/e2e/review.sh

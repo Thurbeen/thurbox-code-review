@@ -286,6 +286,7 @@ export THURBOX_REPO=/path/to/that/dir
 
 selene . && stylua --check .  # the sandbox, checked statically
 tests/independence.sh         # no other mod reached, Interface documented
+tests/media.sh                # no media in git, the demo records in Doom
 tests/run.sh                  # the pure modules, under Lua 5.4
 tests/run.sh --render         # the review's node tree
 tests/run.sh --measure        # the cost, in thurbox's own unit
@@ -293,10 +294,11 @@ tests/e2e/review.sh           # install, F7, the ring, the palette, remove
 demo/record.sh                # demo.gif and demo.mp4 into .demo/
 ```
 
-`.publish.yaml` declares lint, `tests/independence.sh` and both `tests/run.sh`
-runs as the gate. CI (`.github/workflows/ci.yml`) runs those against the
-pinned thurbox tag, and `tests/e2e/review.sh` with that release's binaries.
-The vendored `thurbox.yml` must match the tag's; CI fails when it differs.
+`.publish.yaml` declares lint, `tests/independence.sh`, `tests/media.sh` and
+both `tests/run.sh` runs as the gate. CI (`.github/workflows/ci.yml`) runs
+those against the pinned thurbox tag, and `tests/e2e/review.sh` with that
+release's binaries. The vendored `thurbox.yml` must match the tag's; CI fails
+when it differs.
 
 `tests/e2e/review.sh` runs a real `fleet` on `runtime-mux` and a real thurbox
 in a private tmux server, under a throwaway HOME, with a stub agent whose
@@ -324,8 +326,10 @@ The three test layers check different things:
   ring, the registry and install.
 
 The demo is a release asset, not a file in git. `demo/record.sh` installs the
-working copy (or `SRC=<checkout>`) in the same sandbox, drives thurbox with
-tmux keys, records the pane with its colours into an asciicast, and renders
-`demo.gif`, `demo.mp4` and a PNG still of each step with agg and ffmpeg into
-the git-ignored `.demo/`. The README links the latest release's `demo.gif` and
-`demo.mp4`, so each release must carry both.
+working copy (or `SRC=<checkout>`) in the same sandbox, sets thurbox's theme
+to `doom`, drives thurbox with tmux keys, records the pane with its colours
+into an asciicast, and renders `demo.gif`, `demo.mp4` and a PNG still of each
+step with agg and ffmpeg into the git-ignored `.demo/`. The README links the
+latest release's `demo.gif` and `demo.mp4`, so each release must carry both.
+`tests/media.sh` fails when git tracks an image, video or cast, or when the
+demo does not pin the Doom theme.

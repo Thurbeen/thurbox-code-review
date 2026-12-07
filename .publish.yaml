@@ -19,6 +19,7 @@ gate:
   - name: test
     run:
       - tests/independence.sh
+      - tests/media.sh
       - tests/run.sh
       - tests/run.sh --render
     instructions: >-
