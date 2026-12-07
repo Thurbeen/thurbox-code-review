@@ -12,6 +12,8 @@ HERE="${SRC:-$HERE}"
 
 snapshot_working_copy "$ROOT/thurbox-code-review"
 thurbox-cli mod install "git+file://$ROOT/thurbox-code-review" >/dev/null || die "mod install failed"
+UI_DIR="$(interface_dir)"
+printf '{"theme": "doom"}\n' >"$(dirname "$UI_DIR")/interface.json"
 thurbox-cli mod check --text >"$OUT/mod-check.txt" 2>&1 || die "mod check failed"
 
 start_fleet

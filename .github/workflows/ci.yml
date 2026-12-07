@@ -45,6 +45,13 @@ jobs:
       - uses: actions/checkout@v7
       - run: tests/independence.sh
 
+  media:
+    name: Media
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: tests/media.sh
+
   test:
     name: Tests
     runs-on: ubuntu-latest
