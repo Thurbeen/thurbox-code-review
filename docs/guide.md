@@ -286,6 +286,7 @@ export THURBOX_REPO=/path/to/that/dir
 
 selene . && stylua --check .  # the sandbox, checked statically
 tests/independence.sh         # no other mod reached, Interface documented
+tests/recipe.sh               # mod.toml's [agent] and RECIPE.md follow thurbox's recipe contract
 tests/media.sh                # no media in git, the demo records in Doom
 tests/run.sh                  # the pure modules, under Lua 5.4
 tests/run.sh --render         # the review's node tree
@@ -294,8 +295,8 @@ tests/e2e/review.sh           # install, F7, the ring, the palette, remove
 demo/record.sh                # demo.gif and demo.mp4 into .demo/
 ```
 
-`.publish.yaml` declares lint, `tests/independence.sh`, `tests/media.sh` and
-both `tests/run.sh` runs as the gate. CI (`.github/workflows/ci.yml`) runs
+`.publish.yaml` declares lint, `tests/independence.sh`, `tests/recipe.sh`,
+`tests/media.sh` and both `tests/run.sh` runs as the gate. CI (`.github/workflows/ci.yml`) runs
 those against the pinned thurbox tag, and `tests/e2e/review.sh` with that
 release's binaries. The vendored `thurbox.yml` must match the tag's; CI fails
 when it differs.

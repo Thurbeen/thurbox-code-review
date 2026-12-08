@@ -44,6 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: tests/independence.sh
+      - run: tests/recipe.sh
 
   media:
     name: Media

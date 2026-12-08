@@ -3,3 +3,6 @@ description = "Review a session's diff beside its terminal: files, hunks, notes 
 version = "v0.4.0"
 requires_thurbox = ">=3.38.0"
 pane = { source = "plugins/40_review.lua", path = "mods/40_review.lua" }
+
+[agent]
+recipe = "RECIPE.md"
