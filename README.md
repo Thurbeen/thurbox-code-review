@@ -23,6 +23,7 @@ thurbox-cli mod check
 ```
 
 That is the only step. `mod check` lists `agent` and `review` once each.
+`RECIPE.md` tells the agent that installs the mod what it needs and offers.
 `thurbox-cli mod update` fetches a newer version.
 
 Upgrading from v0.2 or v0.3, which replaced the agent pane: see
@@ -138,6 +139,7 @@ It keeps notes, seen marks and positions in its own `state`. It writes no
 selene .
 stylua --check .
 tests/independence.sh
+tests/recipe.sh
 tests/media.sh
 THURBOX_REPO=<thurbox v3.38.0 ui/ tree> tests/run.sh
 THURBOX_REPO=<thurbox v3.38.0 ui/ tree> tests/run.sh --render
