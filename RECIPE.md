@@ -29,8 +29,9 @@ band opens it too.
   files, at most 200) in the selected session's worktree, for the two targets thurbox does not compute: the uncommitted
   changes of a session that has a base branch, and a single commit. It
   declares the `run` capability for that. It also sends commands to thurbox:
-  `send` (the notes as Markdown, to the session's agent), `diff`, `set`,
-  `focus`, and `action` for `terminal.agent` and `terminal.shell`.
+  `send` (the notes as Markdown, to the session's agent), for which it declares
+  the `sessions` capability, `diff`, `set`, `focus`, and `action` for
+  `terminal.agent` and `terminal.shell`.
 - Exposes: the four settings above, each a boolean the user flips under the
   review pane in `Ctrl+,`. No store key, no `user.*` event and no file. Notes,
   seen marks and positions stay in the pane's own state.
