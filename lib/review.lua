@@ -1235,7 +1235,7 @@ end
 
 local review = {}
 
-review.CAPABILITIES = { "run" }
+review.CAPABILITIES = { "run", "sessions" }
 
 review.SETTINGS = {
   {

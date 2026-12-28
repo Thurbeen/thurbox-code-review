@@ -67,6 +67,21 @@ send v
 sleep 0.5
 wait_focus review "j or v left the review"
 
+log "a note reaches the session's agent"
+send c
+wait_for 'Note' "c did not open a note"
+send -l 'please rename this'
+send Enter
+wait_for 'please rename this' "the note is not in the review"
+send e
+wait_focus agent "e did not return to the agent pane"
+for _ in $(seq 50); do
+  inbox="$(fleet get task greeter | python3 -c 'import json, sys; print(json.load(sys.stdin)["status"].get("inbox") or "")')"
+  case "$inbox" in *"please rename this"*) break ;; esac
+  sleep 0.2
+done
+case "$inbox" in *"please rename this"*) ;; *) die "the note never reached the agent's inbox: '$inbox'" ;; esac
+
 log "every action is in the palette, and F7 is the only global chord"
 thurbox-cli ui actions --json >"$ROOT/actions.json"
 python3 - "$ROOT/actions.json" <<'PY' || die "the review's actions are wrong: $(head -c 3000 "$ROOT/actions.json")"

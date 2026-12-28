@@ -93,6 +93,8 @@ thurbox is then as it shipped: the agent pane was never touched.
   the uncommitted changes of a session that has a base branch, and a single
   commit. thurbox grants it on load. Without it, `t` lists those targets as
   needing `run`.
+- Capability `sessions`, to send your notes to the session's agent. thurbox
+  grants it on load.
 - `git` on the machine.
 
 ## Interface
@@ -127,7 +129,7 @@ Offers:
 | Keys | `F7`, global, runs `review.open`; every other key is scoped to the pane |
 | Palette | every action above |
 | Pill | **Review**, runs `review.open` |
-| Capability | `run`, for `git diff`, `git show` and `git log` in the session's worktree |
+| Capabilities | `run`, for `git diff`, `git show` and `git log` in the session's worktree; `sessions`, for `send` |
 | Commands | `send` (the notes, as Markdown, to the session's agent), `diff`, `set`, `focus`, and `action` for the agent pane's `terminal.agent` and `terminal.shell` (its Agent and Shell chips) |
 
 It keeps notes, seen marks and positions in its own `state`. It writes no

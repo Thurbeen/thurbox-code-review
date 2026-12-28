@@ -119,13 +119,14 @@ changes nothing.
 
 thurbox computes one of those: the branch when a session has a base branch,
 the working changes when it does not. The others come from running `git`,
-which is why the review pane declares one capability:
+which is why the review pane declares the `run` capability. The other one,
+`sessions`, lets `e` send your notes to the session's agent:
 
 ```lua
-capabilities = { "run" },
+capabilities = { "run", "sessions" },
 ```
 
-thurbox grants it when the pane loads. Without it, the review still draws
+thurbox grants both when the pane loads. Without `run`, the review still draws
 thurbox's diff, `t` still opens, and the targets it cannot build are marked
 `needs run`. Nothing runs until you open the picker, and nothing runs for the
 target thurbox already computes.
